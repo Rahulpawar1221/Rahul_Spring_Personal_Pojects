@@ -1,0 +1,892 @@
+package com.example.new_tenant_management_system.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.new_tenant_management_system.Dto.landlord_details_dto;
+import com.example.new_tenant_management_system.Dto.landlord_register_dto;
+import com.example.new_tenant_management_system.Dto.landlord_resend_tc_dto;
+import com.example.new_tenant_management_system.Dto.landlord_resend_tc_item_dto;
+import com.example.new_tenant_management_system.Dto.landlord_send_tc_dto;
+import com.example.new_tenant_management_system.Dto.landlord_tenant_update_dto;
+import com.example.new_tenant_management_system.Dto.landlord_track_dto;
+import com.example.new_tenant_management_system.Dto.tenant_field_review_dto;
+import com.example.new_tenant_management_system.Dto.tenant_response_dto;
+import com.example.new_tenant_management_system.Dto.tenant_tc_status_dto;
+import com.example.new_tenant_management_system.Entity.ApprovalStatus;
+import com.example.new_tenant_management_system.Entity.Roles;
+import com.example.new_tenant_management_system.Entity.TenantRequestStatus;
+import com.example.new_tenant_management_system.Entity.TermStatus;
+import com.example.new_tenant_management_system.Entity.landlord_entity;
+import com.example.new_tenant_management_system.Entity.tenant_entity;
+import com.example.new_tenant_management_system.Entity.tenant_tc_responses;
+import com.example.new_tenant_management_system.Entity.user_entity;
+import com.example.new_tenant_management_system.Repository.landlord_repository;
+import com.example.new_tenant_management_system.Repository.super_admin_repository;
+import com.example.new_tenant_management_system.Repository.tenant_repository;
+import com.example.new_tenant_management_system.Repository.tenant_tc_responses_repository;
+import com.example.new_tenant_management_system.Repository.user_repository;
+import java.time.temporal.ChronoUnit;
+
+@Service
+public class landlord_service {
+
+    @Autowired
+    private landlord_repository landlordRepository;
+
+    @Autowired
+    private user_repository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JavaMailSender mailSender;
+
+    @Autowired
+    private tenant_repository tenantRepository;
+
+    @Autowired
+    private tenant_service tenantService;
+
+    @Autowired
+    private tenant_tc_responses_repository tcResponsesRepository;
+    
+    @Autowired
+    private super_admin_repository superAdminRepository;
+
+// ===================== REGISTER LANDLORD - Screen 1 =====================
+ // ===================== REGISTER LANDLORD - Screen 1 =====================
+ // ===================== REGISTER LANDLORD - Screen 1 =====================
+    @Transactional
+    public String registerLandlord(landlord_register_dto dto) {
+
+        user_entity existingUserByUsername = userRepository
+                .findByUsername(dto.getUsername()).orElse(null);
+        user_entity existingUserByEmail = userRepository
+                .findByEmail(dto.getEmail()).orElse(null);
+
+        // Case 1 — same username, unverified, OTP still valid, password matches
+        // → same person coming back before OTP expired → redirect to OTP screen
+        if (existingUserByUsername != null
+                && !existingUserByUsername.isVerified()
+                && existingUserByUsername.getOtp_expiry() != null
+                && LocalDateTime.now().isBefore(existingUserByUsername.getOtp_expiry())
+                && passwordEncoder.matches(dto.getPassword(), existingUserByUsername.getPassword())) {
+            return "OTP_ALREADY_SENT";
+        }
+
+        // Case 2 — same email, unverified, OTP still valid, password matches
+        if (existingUserByEmail != null
+                && !existingUserByEmail.isVerified()
+                && existingUserByEmail.getOtp_expiry() != null
+                && LocalDateTime.now().isBefore(existingUserByEmail.getOtp_expiry())
+                && passwordEncoder.matches(dto.getPassword(), existingUserByEmail.getPassword())) {
+            return "OTP_ALREADY_SENT";
+        }
+
+        // Case 3 — same username, unverified, OTP EXPIRED
+        // → came back after OTP expired but before scheduler cleaned up
+        // → send fresh OTP, reuse existing record
+        if (existingUserByUsername != null
+                && !existingUserByUsername.isVerified()
+                && (existingUserByUsername.getOtp_expiry() == null
+                    || LocalDateTime.now().isAfter(existingUserByUsername.getOtp_expiry()))) {
+
+            String plainOtp = generateOtp();
+            existingUserByUsername.setPassword(passwordEncoder.encode(dto.getPassword()));
+            existingUserByUsername.setEmail(dto.getEmail());
+            existingUserByUsername.setOtp(passwordEncoder.encode(plainOtp));
+            existingUserByUsername.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(existingUserByUsername);
+            sendOtpEmail(existingUserByUsername.getEmail(), plainOtp);
+            return "OTP_RESENT_FRESH:" + existingUserByUsername.getEmail();
+        }
+
+        // Case 4 — same email, unverified, OTP EXPIRED
+        if (existingUserByEmail != null
+                && !existingUserByEmail.isVerified()
+                && (existingUserByEmail.getOtp_expiry() == null
+                    || LocalDateTime.now().isAfter(existingUserByEmail.getOtp_expiry()))) {
+
+            String plainOtp = generateOtp();
+            existingUserByEmail.setUsername(dto.getUsername());
+            existingUserByEmail.setPassword(passwordEncoder.encode(dto.getPassword()));
+            existingUserByEmail.setOtp(passwordEncoder.encode(plainOtp));
+            existingUserByEmail.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(existingUserByEmail);
+            sendOtpEmail(existingUserByEmail.getEmail(), plainOtp);
+            return "OTP_RESENT_FRESH:" + existingUserByEmail.getEmail();
+        }
+
+        // Case 5 — username exists and verified → conflict
+        if (existingUserByUsername != null && existingUserByUsername.isVerified())
+            return "USERNAME_TAKEN";
+
+        // Case 6 — email exists and verified → conflict
+        if (existingUserByEmail != null && existingUserByEmail.isVerified())
+            return "EMAIL_TAKEN";
+
+        // Case 7 — username exists in landlord_entity
+        if (landlordRepository.existsByUsername(dto.getUsername())) return "USERNAME_TAKEN";
+
+        // Case 8 — email exists in landlord_entity
+        if (landlordRepository.existsByEmail(dto.getEmail())) return "EMAIL_TAKEN";
+
+        // Fresh registration
+        String plainOtp = generateOtp();
+        String encodedPassword = passwordEncoder.encode(dto.getPassword());
+
+        user_entity newUser = new user_entity();
+        newUser.setUsername(dto.getUsername());
+        newUser.setEmail(dto.getEmail());
+        newUser.setPassword(encodedPassword);
+        newUser.setRole(Roles.LANDLORD);
+        newUser.setVerified(false);
+        newUser.setOtp(passwordEncoder.encode(plainOtp));
+        newUser.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+        userRepository.save(newUser);
+
+        sendOtpEmail(dto.getEmail(), plainOtp);
+        return "OTP_SENT";
+    }
+
+// ===================== VERIFY OTP - Screen 2 =====================
+    @Transactional
+    public String verifyOtp(String username, String submittedOtp) {
+
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return "USER_NOT_FOUND";
+        if (user.isVerified()) return "ALREADY_VERIFIED";
+        if (LocalDateTime.now().isAfter(user.getOtp_expiry())) return "OTP_EXPIRED";
+        if (!passwordEncoder.matches(submittedOtp, user.getOtp())) return "INCORRECT_OTP";
+
+        user.setOtp(null);
+        user.setOtp_expiry(null);
+        user.setVerified(true);
+        userRepository.save(user);
+
+        landlord_entity newLandlord = new landlord_entity();
+        newLandlord.setUsername(user.getUsername());
+        newLandlord.setEmail(user.getEmail());
+        newLandlord.setPassword(user.getPassword());
+        newLandlord.setRole(Roles.LANDLORD);
+        newLandlord.setVerified(true);
+        newLandlord.setApproval_status(ApprovalStatus.PENDING);
+        newLandlord.setCreated_at(LocalDateTime.now());
+        landlordRepository.save(newLandlord);
+
+        return "VERIFIED_SUCCESS";
+    }
+
+// ===================== RESEND OTP - Screen 2 =====================
+    @Transactional
+    public String resendOtp(String username) {
+
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) return "USER_NOT_FOUND";
+        if (user.isVerified()) return "ALREADY_VERIFIED";
+
+        String plainOtp = generateOtp();
+        user.setOtp(passwordEncoder.encode(plainOtp));
+        user.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+        userRepository.save(user);
+
+        sendOtpEmail(user.getEmail(), plainOtp);
+        return "OTP_RESENT";
+    }
+
+// ===================== SUBMIT DETAILS - Screen 3 =====================
+    @Transactional
+    public String submitDetails(String username, landlord_details_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+        if (!landlord.isVerified()) return "NOT_VERIFIED";
+
+        if (dto.getFull_name() == null || dto.getFull_name().isBlank()) return "MISSING_FULL_NAME";
+        if (dto.getPhone_number() == null || dto.getPhone_number().isBlank()) return "MISSING_PHONE_NUMBER";
+        if (dto.getAadhar_number() == null || dto.getAadhar_number().isBlank()) return "MISSING_AADHAR_NUMBER";
+        if (dto.getPan_number() == null || dto.getPan_number().isBlank()) return "MISSING_PAN_NUMBER";
+        if (dto.getProperty_address() == null || dto.getProperty_address().isBlank()) return "MISSING_PROPERTY_ADDRESS";
+        if (dto.getCity() == null || dto.getCity().isBlank()) return "MISSING_CITY";
+        if (dto.getState() == null || dto.getState().isBlank()) return "MISSING_STATE";
+        if (dto.getPincode() == null || dto.getPincode().isBlank()) return "MISSING_PINCODE";
+        if (dto.getProperty_type() == null || dto.getProperty_type().isBlank()) return "MISSING_PROPERTY_TYPE";
+
+        landlord.setFull_name(dto.getFull_name());
+        landlord.setPhone_number(dto.getPhone_number());
+        landlord.setAadhar_number(dto.getAadhar_number());
+        landlord.setPan_number(dto.getPan_number());
+        landlord.setProperty_address(dto.getProperty_address());
+        landlord.setCity(dto.getCity());
+        landlord.setState(dto.getState());
+        landlord.setPincode(dto.getPincode());
+        landlord.setProperty_type(dto.getProperty_type());
+        landlord.setApproval_status(ApprovalStatus.PENDING);
+        landlordRepository.save(landlord);
+
+        return "DETAILS_SUBMITTED";
+    }
+
+// ===================== TRACK APPLICATION - Public =====================
+//    public landlord_track_dto trackApplication(String usernameOrEmail) {
+//
+//        landlord_entity landlord = landlordRepository.findByUsername(usernameOrEmail).orElse(null);
+//        if (landlord == null) {
+//            landlord = landlordRepository.findByEmail(usernameOrEmail).orElse(null);
+//        }
+//        if (landlord == null) return null;
+//        return new landlord_track_dto(landlord);
+//    }
+    
+    public landlord_track_dto trackApplication(String usernameOrEmail) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(usernameOrEmail)
+                .orElse(landlordRepository.findByEmail(usernameOrEmail).orElse(null));
+
+        if (landlord == null) return null;
+
+        return new landlord_track_dto(landlord);
+    }
+
+// ===================== APPROVE LANDLORD (Admin) =====================
+    @Transactional
+    public String approveLandlord(String username, String approvedBy) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+        if (landlord.getApproval_status() == ApprovalStatus.APPROVED) return "ALREADY_APPROVED";
+
+        String landlordCode = "LLC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+
+        landlord.setApproval_status(ApprovalStatus.APPROVED);
+        landlord.setApproved_by(approvedBy);
+        landlord.setApproved_at(LocalDateTime.now());
+        landlord.setLandlord_code(landlordCode);
+        landlord.setRejected_reason(null);
+        landlord.setRejected_fields(null);
+        landlord.setRejected_at(null);
+        landlordRepository.save(landlord);
+
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+        if (user != null) {
+            user.setRole(Roles.LANDLORD);
+            userRepository.save(user);
+        }
+
+        sendApprovalEmail(landlord.getEmail(), landlord.getUsername(), landlordCode);
+        return "LANDLORD_APPROVED";
+    }
+
+// ===================== REJECT LANDLORD (Admin) =====================
+    @Transactional
+    public String rejectLandlord(String username, String rejectedReason,
+                                  List<String> rejectedFields, String rejectedBy) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+        if (landlord.getApproval_status() == ApprovalStatus.REJECTED) return "ALREADY_REJECTED";
+
+        String rejectedFieldsString = String.join(",", rejectedFields);
+
+        landlord.setApproval_status(ApprovalStatus.REJECTED);
+        landlord.setRejected_reason(rejectedReason);
+        landlord.setRejected_fields(rejectedFieldsString);
+        landlord.setApproved_by(rejectedBy);
+        landlord.setApproved_at(LocalDateTime.now());
+        landlord.setRejected_at(LocalDateTime.now());
+        landlordRepository.save(landlord);
+
+        sendRejectionEmail(landlord.getEmail(), landlord.getUsername(),
+                rejectedReason, rejectedFields);
+        return "LANDLORD_REJECTED";
+    }
+
+// ===================== RE-APPLY AFTER REJECTION =====================
+    @Transactional
+    public String reApply(String username, landlord_details_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+        if (landlord.getApproval_status() != ApprovalStatus.REJECTED) return "NOT_REJECTED";
+
+        if (landlord.getRejected_fields() == null || landlord.getRejected_fields().isBlank())
+            return "NO_REJECTED_FIELDS_FOUND";
+
+        List<String> rejectedFields = List.of(landlord.getRejected_fields().split(","));
+
+        for (String field : rejectedFields) {
+            switch (field.trim()) {
+                case "full_name" -> {
+                    if (dto.getFull_name() == null || dto.getFull_name().isBlank()) return "MISSING_FULL_NAME";
+                    landlord.setFull_name(dto.getFull_name());
+                }
+                case "phone_number" -> {
+                    if (dto.getPhone_number() == null || dto.getPhone_number().isBlank()) return "MISSING_PHONE_NUMBER";
+                    landlord.setPhone_number(dto.getPhone_number());
+                }
+                case "aadhar_number" -> {
+                    if (dto.getAadhar_number() == null || dto.getAadhar_number().isBlank()) return "MISSING_AADHAR_NUMBER";
+                    landlord.setAadhar_number(dto.getAadhar_number());
+                }
+                case "pan_number" -> {
+                    if (dto.getPan_number() == null || dto.getPan_number().isBlank()) return "MISSING_PAN_NUMBER";
+                    landlord.setPan_number(dto.getPan_number());
+                }
+                case "property_address" -> {
+                    if (dto.getProperty_address() == null || dto.getProperty_address().isBlank()) return "MISSING_PROPERTY_ADDRESS";
+                    landlord.setProperty_address(dto.getProperty_address());
+                }
+                case "city" -> {
+                    if (dto.getCity() == null || dto.getCity().isBlank()) return "MISSING_CITY";
+                    landlord.setCity(dto.getCity());
+                }
+                case "state" -> {
+                    if (dto.getState() == null || dto.getState().isBlank()) return "MISSING_STATE";
+                    landlord.setState(dto.getState());
+                }
+                case "pincode" -> {
+                    if (dto.getPincode() == null || dto.getPincode().isBlank()) return "MISSING_PINCODE";
+                    landlord.setPincode(dto.getPincode());
+                }
+                case "property_type" -> {
+                    if (dto.getProperty_type() == null || dto.getProperty_type().isBlank()) return "MISSING_PROPERTY_TYPE";
+                    landlord.setProperty_type(dto.getProperty_type());
+                }
+            }
+        }
+
+        landlord.setApproval_status(ApprovalStatus.PENDING);
+        landlord.setRejected_reason(null);
+        landlord.setRejected_fields(null);
+        landlord.setRejected_at(null);
+        landlord.setApproved_at(null);
+        landlord.setApproved_by(null);
+        landlordRepository.save(landlord);
+
+        return "REAPPLIED_SUCCESS";
+    }
+
+// ===================== SCHEDULERS =====================
+    @Transactional
+    public void deleteExpiredUnverifiedLandlords() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+        landlordRepository.deleteExpiredUnverifiedLandlords(cutoff);
+    }
+
+    @Transactional
+    public void deleteExpiredRejectedLandlords() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(3);
+        landlordRepository.deleteExpiredRejectedLandlords(cutoff);
+    }
+
+// ===================== GET PENDING TENANT REQUESTS =====================
+    public List<tenant_response_dto> getPendingTenantRequests(String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return null;
+
+        List<tenant_entity> tenants = tenantRepository.findByLandlordCodeAndStatus(
+                landlord.getLandlord_code(), TenantRequestStatus.PENDING);
+        return tenants.stream().map(tenant_response_dto::new).collect(Collectors.toList());
+    }
+
+// ===================== GET APPROVED TENANTS =====================
+    public List<tenant_response_dto> getApprovedTenants(String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return null;
+
+        List<tenant_entity> tenants = tenantRepository.findByLandlordCodeAndStatus(
+                landlord.getLandlord_code(), TenantRequestStatus.APPROVED);
+        return tenants.stream().map(tenant_response_dto::new).collect(Collectors.toList());
+    }
+
+// ===================== GET VACATE REQUESTED TENANTS =====================
+    public List<tenant_response_dto> getVacateRequestedTenants(String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return null;
+
+        List<tenant_entity> tenants = tenantRepository.findByLandlordCodeAndStatus(
+                landlord.getLandlord_code(), TenantRequestStatus.VACATE_REQUESTED);
+        return tenants.stream().map(tenant_response_dto::new).collect(Collectors.toList());
+    }
+
+// ===================== REVIEW TENANT FIELDS =====================
+    @Transactional
+    public String reviewTenantFields(String tenantUsername, String landlordUsername,
+                                      tenant_field_review_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.PENDING) return "NO_PENDING_REQUEST";
+
+        // No rejected fields = all fields approved → landlord must now send T&C separately
+        if (dto.getRejected_fields() == null || dto.getRejected_fields().isEmpty()) {
+            tenant.setRequest_status(TenantRequestStatus.PENDING);
+            tenant.setRejected_fields(null);
+            tenant.setRejected_reasons(null);
+            tenantRepository.save(tenant);
+            return "ALL_FIELDS_APPROVED";
+        }
+
+        // Build hardcoded rejection reasons
+        List<String> reasons = new ArrayList<>();
+        for (String field : dto.getRejected_fields()) {
+            reasons.add(getRejectionReason(field));
+        }
+        String combinedReasons = String.join("\n", reasons);
+        String rejectedFieldsString = String.join(",", dto.getRejected_fields());
+
+        tenant.setRequest_status(TenantRequestStatus.FIELDS_REJECTED);
+        tenant.setRejected_fields(rejectedFieldsString);
+        tenant.setRejected_reasons(combinedReasons);
+        tenant.setRejected_at(LocalDateTime.now());
+        tenantRepository.save(tenant);
+
+        tenantService.sendFieldsRejectedEmail(tenant.getEmail(), tenant.getUsername(),
+                landlord.getFull_name(), combinedReasons);
+        return "FIELDS_REJECTED";
+    }
+
+// ===================== SEND FRESH T&C TO TENANT =====================
+    @Transactional
+    public String sendFreshTc(String tenantUsername, String landlordUsername,
+                               landlord_send_tc_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.PENDING) return "NOT_IN_PENDING_STATE";
+        if (dto.getTerms() == null || dto.getTerms().isEmpty()) return "MISSING_TERMS";
+
+        // Delete any existing TC responses for this tenant
+        tcResponsesRepository.deleteAllByTenantUsername(tenantUsername);
+
+        // Save each term as a separate row
+        for (int i = 0; i < dto.getTerms().size(); i++) {
+            String termText = dto.getTerms().get(i);
+            if (termText == null || termText.isBlank()) continue;
+
+            tenant_tc_responses term = new tenant_tc_responses();
+            term.setTenant_username(tenantUsername);
+            term.setLandlord_code(landlord.getLandlord_code());
+            term.setTerm_number(i + 1);
+            term.setTerm_text(termText);
+            term.setTerm_status(TermStatus.PENDING);
+            tcResponsesRepository.save(term);
+        }
+
+        tenant.setRequest_status(TenantRequestStatus.TERMS_PENDING);
+        tenant.setTc_response_deadline(LocalDateTime.now().plusDays(3));
+        tenant.setTerms_conditions_snapshot(null);
+        tenantRepository.save(tenant);
+
+        List<tenant_tc_responses> savedTerms = tcResponsesRepository
+                .findAllByTenantUsername(tenantUsername);
+        tenantService.sendTcEmail(tenant.getEmail(), tenant.getUsername(),
+                landlord.getFull_name(), savedTerms);
+
+        return "TC_SENT";
+    }
+
+// ===================== RESEND CORRECTED T&C =====================
+    @Transactional
+    public String resendCorrectedTc(String tenantUsername, String landlordUsername,
+                                     landlord_resend_tc_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.TERMS_PARTIALLY_ACCEPTED)
+            return "NOT_IN_PARTIALLY_ACCEPTED_STATE";
+        if ((dto.getCorrected_terms() == null || dto.getCorrected_terms().isEmpty()) &&
+            (dto.getNew_terms() == null || dto.getNew_terms().isEmpty()))
+            return "MISSING_TERMS";
+
+        // Get current rejected terms to validate landlord is correcting the right ones
+        List<tenant_tc_responses> rejectedTerms = tcResponsesRepository
+                .findByTenantUsernameAndStatus(tenantUsername, TermStatus.REJECTED);
+
+        // Build map of rejected term numbers for validation
+        Map<Integer, tenant_tc_responses> rejectedMap = new HashMap<>();
+        for (tenant_tc_responses term : rejectedTerms) {
+            rejectedMap.put(term.getTerm_number(), term);
+        }
+
+        // Update rejected terms at their ORIGINAL positions
+        if (dto.getCorrected_terms() != null) {
+            for (landlord_resend_tc_item_dto corrected : dto.getCorrected_terms()) {
+                tenant_tc_responses term = rejectedMap.get(corrected.getTerm_number());
+                if (term == null) return "INVALID_TERM_NUMBER:" + corrected.getTerm_number();
+                if (corrected.getTerm_text() == null || corrected.getTerm_text().isBlank())
+                    return "MISSING_TERM_TEXT:" + corrected.getTerm_number();
+
+                // Update text and reset status to PENDING at same term number
+                term.setTerm_text(corrected.getTerm_text());
+                term.setTerm_status(TermStatus.PENDING);
+                term.setResponded_at(null);
+                tcResponsesRepository.save(term);
+            }
+        }
+
+        // Add brand new terms after the current max term number
+        if (dto.getNew_terms() != null && !dto.getNew_terms().isEmpty()) {
+            // Find overall max term number across ALL terms for this tenant
+            List<tenant_tc_responses> allTerms = tcResponsesRepository
+                    .findAllByTenantUsername(tenantUsername);
+            int maxTermNumber = allTerms.stream()
+                    .mapToInt(tenant_tc_responses::getTerm_number)
+                    .max().orElse(0);
+
+            int termCounter = maxTermNumber + 1;
+            for (String newTermText : dto.getNew_terms()) {
+                if (newTermText == null || newTermText.isBlank()) continue;
+
+                tenant_tc_responses newTerm = new tenant_tc_responses();
+                newTerm.setTenant_username(tenantUsername);
+                newTerm.setLandlord_code(landlord.getLandlord_code());
+                newTerm.setTerm_number(termCounter++);
+                newTerm.setTerm_text(newTermText);
+                newTerm.setTerm_status(TermStatus.PENDING);
+                tcResponsesRepository.save(newTerm);
+            }
+        }
+
+        // Reset status and deadline
+        tenant.setRequest_status(TenantRequestStatus.TERMS_PENDING);
+        tenant.setTc_response_deadline(LocalDateTime.now().plusDays(3));
+        tenantRepository.save(tenant);
+
+        // Send full updated list to tenant
+        List<tenant_tc_responses> allUpdatedTerms = tcResponsesRepository
+                .findAllByTenantUsername(tenantUsername);
+        tenantService.sendTcEmail(tenant.getEmail(), tenant.getUsername(),
+                landlord.getFull_name(), allUpdatedTerms);
+
+        return "TC_RESENT";
+    }
+
+// ===================== GET TC STATUS FOR LANDLORD =====================
+    public List<tenant_tc_status_dto> getTcStatusForLandlord(String tenantUsername,
+                                                               String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return null;
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return null;
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return null;
+
+        List<tenant_tc_responses> terms = tcResponsesRepository
+                .findAllByTenantUsername(tenantUsername);
+        return terms.stream().map(tenant_tc_status_dto::new).collect(Collectors.toList());
+    }
+
+// ===================== UPDATE TENANT DETAILS =====================
+    @Transactional
+    public String updateTenantDetails(String tenantUsername, String landlordUsername,
+                                       landlord_tenant_update_dto dto) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.APPROVED) return "TENANT_NOT_APPROVED";
+
+        if (dto.getCurrent_address() != null && !dto.getCurrent_address().isBlank())
+            tenant.setCurrent_address(dto.getCurrent_address());
+        if (dto.getLease_start_date() != null)
+            tenant.setLease_start_date(dto.getLease_start_date());
+        if (dto.getLease_end_date() != null)
+            tenant.setLease_end_date(dto.getLease_end_date());
+        if (dto.getMonthly_rent() != null)
+            tenant.setMonthly_rent(dto.getMonthly_rent());
+
+        tenantRepository.save(tenant);
+        return "TENANT_DETAILS_UPDATED";
+    }
+
+// ===================== TERMINATE TENANT =====================
+    @Transactional
+    public String terminateTenant(String tenantUsername, String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.APPROVED &&
+            tenant.getRequest_status() != TenantRequestStatus.VACATE_REQUESTED)
+            return "TENANT_NOT_ACTIVE";
+
+        String tenantEmail = tenant.getEmail();
+        String tenantUsernameStr = tenant.getUsername();
+
+        tenantService.clearTenantLandlordFields(tenant);
+        tenantRepository.save(tenant);
+
+        tenantService.sendTerminationEmail(tenantEmail, tenantUsernameStr, landlord.getFull_name());
+        return "TENANT_TERMINATED";
+    }
+
+// ===================== CONFIRM VACATE REQUEST =====================
+    @Transactional
+    public String confirmVacateRequest(String tenantUsername, String landlordUsername) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+        if (tenant.getRequest_status() != TenantRequestStatus.VACATE_REQUESTED)
+            return "NO_VACATE_REQUEST";
+
+        String tenantEmail = tenant.getEmail();
+        String tenantUsernameStr = tenant.getUsername();
+
+        tenantService.clearTenantLandlordFields(tenant);
+        tenantRepository.save(tenant);
+
+        tenantService.sendVacateConfirmedEmail(tenantEmail, tenantUsernameStr,
+                landlord.getFull_name());
+        return "VACATE_CONFIRMED";
+    }
+    
+ // ===================== REJECT TENANCY APPLICATION (pre-approval) =====================
+    @Transactional
+    public String rejectApplication(String tenantUsername, String landlordUsername, String reason) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(landlordUsername).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        tenant_entity tenant = tenantRepository.findByUsername(tenantUsername).orElse(null);
+        if (tenant == null) return "TENANT_NOT_FOUND";
+        if (!tenant.getLandlord_code().equals(landlord.getLandlord_code())) return "UNAUTHORIZED";
+
+        TenantRequestStatus status = tenant.getRequest_status();
+
+        // Only allow rejection during pre-approval stages
+        if (status == TenantRequestStatus.APPROVED ||
+            status == TenantRequestStatus.VACATE_REQUESTED ||
+            status == TenantRequestStatus.CANCELLED) {
+            return "CANNOT_REJECT";
+        }
+
+        if (reason == null || reason.isBlank()) return "MISSING_REASON";
+
+        String tenantEmail = tenant.getEmail();
+        String tenantUsernameStr = tenant.getUsername();
+        String tenantFullName = tenant.getFull_name();
+
+        // Clear TC responses and landlord fields — keep personal data
+        tcResponsesRepository.deleteAllByTenantUsername(tenantUsername);
+        tenant.setLandlord_code(null);
+        tenant.setRejected_fields(null);
+        tenant.setRejected_reasons(null);
+        tenant.setRejected_at(null);
+        tenant.setTerms_conditions_snapshot(null);
+        tenant.setTc_response_deadline(null);
+        tenant.setRequest_status(TenantRequestStatus.CANCELLED);
+        tenant.setCancelled_at(LocalDateTime.now());
+        tenantRepository.save(tenant);
+
+        sendApplicationRejectedEmail(tenantEmail, tenantUsernameStr,
+                tenantFullName, landlord.getFull_name(), reason);
+
+        return "APPLICATION_REJECTED";
+    }
+    
+ // ===================== WITHDRAW APPLICATION =====================
+    @Transactional
+    public String withdrawApplication(String username) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        // Only allow withdrawal when PENDING or ESCALATED
+        if (landlord.getApproval_status() != ApprovalStatus.PENDING &&
+            landlord.getApproval_status() != ApprovalStatus.ESCALATED) {
+            return "CANNOT_WITHDRAW";
+        }
+
+        // Delete user_entity first
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+        if (user != null) {
+            userRepository.delete(user);
+        }
+
+        // Delete landlord_entity
+        landlordRepository.delete(landlord);
+
+        return "APPLICATION_WITHDRAWN";
+    }
+
+// ===================== ESCALATE TO SUPER ADMIN =====================
+    @Transactional
+    public String escalateToSuperAdmin(String username, String reason) {
+
+        landlord_entity landlord = landlordRepository.findByUsername(username).orElse(null);
+        if (landlord == null) return "LANDLORD_NOT_FOUND";
+
+        // Must be PENDING or ESCALATED
+        if (landlord.getApproval_status() != ApprovalStatus.PENDING &&
+            landlord.getApproval_status() != ApprovalStatus.ESCALATED)
+            return "NOT_IN_PENDING_STATE";
+
+        if (reason == null || reason.isBlank()) return "MISSING_REASON";
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // First time escalation — must wait 5 days from created_at
+        if (landlord.getApproval_status() == ApprovalStatus.PENDING) {
+            long daysSinceCreation = ChronoUnit.DAYS.between(landlord.getCreated_at(), now);
+            if (daysSinceCreation < 5) {
+                long daysRemaining = 5 - daysSinceCreation;
+                return "TOO_EARLY:" + daysRemaining;
+            }
+        }
+
+        // Re-escalation — must wait 5 days from escalated_at
+        if (landlord.getApproval_status() == ApprovalStatus.ESCALATED) {
+            long daysSinceEscalation = ChronoUnit.DAYS.between(landlord.getEscalated_at(), now);
+            if (daysSinceEscalation < 5) {
+                long daysRemaining = 5 - daysSinceEscalation;
+                return "TOO_EARLY:" + daysRemaining;
+            }
+        }
+
+        landlord.setApproval_status(ApprovalStatus.ESCALATED);
+        landlord.setEscalation_reason(reason);
+        landlord.setEscalated_at(now);
+        landlordRepository.save(landlord);
+
+        // Notify all super admins via email
+        sendEscalationNotificationToSuperAdmin(landlord.getUsername(),
+                landlord.getFull_name(), reason);
+
+        return "ESCALATED_SUCCESS";
+    }
+
+// ===================== HELPER METHODS =====================
+    private String generateOtp() {
+        Random random = new Random();
+        int otp = 100000 + random.nextInt(900000);
+        return String.valueOf(otp);
+    }
+
+    private String getRejectionReason(String field) {
+        return switch (field.trim()) {
+            case "full_name"         -> "Full Name appears to be invalid or incomplete.";
+            case "phone_number"      -> "Phone Number is invalid or incorrect.";
+            case "aadhar_number"     -> "Aadhaar Number is invalid or incorrect.";
+            case "pan_number"        -> "PAN Card Number is invalid or incorrect.";
+            case "permanent_address" -> "Permanent Address is incomplete or invalid.";
+            case "permanent_city"    -> "City name is invalid or incomplete.";
+            case "permanent_state"   -> "State name is invalid or incomplete.";
+            case "permanent_pincode" -> "Pincode is invalid or incorrect.";
+            default                  -> "Field is invalid or incorrect.";
+        };
+    }
+
+    private void sendOtpEmail(String toEmail, String otp) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Landlord Registration OTP");
+        message.setText("Dear User,\n\nYour OTP for landlord registration is: " + otp
+                + "\n\nThis OTP is valid for 5 minutes only."
+                + "\n\nDo not share this OTP with anyone."
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+
+    private void sendApprovalEmail(String toEmail, String username, String landlordCode) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Landlord Application Approved!");
+        message.setText("Dear " + username + ",\n\nCongratulations! Your landlord application has been approved."
+                + "\n\nYour Landlord Code is: " + landlordCode
+                + "\n\nYou can now login to the TMS platform."
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+
+    private void sendRejectionEmail(String toEmail, String username,
+                                     String reason, List<String> rejectedFields) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Landlord Application Rejected");
+        message.setText("Dear " + username + ",\n\nUnfortunately your landlord application has been rejected."
+                + "\n\nReason: " + reason
+                + "\n\nThe following fields need to be corrected: " + String.join(", ", rejectedFields)
+                + "\n\nYou have 3 days to re-apply with updated details."
+                + "\n\nIf you do not re-apply within 3 days, your account will be removed."
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+    
+    private void sendApplicationRejectedEmail(String toEmail, String tenantUsername,
+            String tenantFullName, String landlordName,
+            String reason) {
+SimpleMailMessage msg = new SimpleMailMessage();
+msg.setTo(toEmail);
+msg.setSubject("TMS - Tenancy Application Rejected");
+msg.setText("Dear " + tenantFullName + ",\n\nYour tenancy application to landlord "
++ landlordName + " has been rejected."
++ "\n\nReason: " + reason
++ "\n\nYou are free to apply to another landlord from your dashboard."
++ "\n\nRegards,\nTMS Team");
+mailSender.send(msg);
+}
+ // ===================== EMAIL HELPER =====================
+    private void sendEscalationNotificationToSuperAdmin(String landlordUsername,
+                                                         String landlordFullName,
+                                                         String reason) {
+        // Fetch all super admins and notify them
+        List<com.example.new_tenant_management_system.Entity.super_admin_entity> superAdmins =
+                superAdminRepository.findAll();
+
+        for (com.example.new_tenant_management_system.Entity.super_admin_entity superAdmin : superAdmins) {
+            SimpleMailMessage msg = new SimpleMailMessage();
+            msg.setTo(superAdmin.getEmail());
+            msg.setSubject("TMS - Landlord Application Escalated");
+            msg.setText("Dear Super Admin,\n\nLandlord " + landlordFullName
+                    + " (username: " + landlordUsername + ") has escalated their application"
+                    + " due to no admin action."
+                    + "\n\nReason: " + reason
+                    + "\n\nPlease login to your dashboard to review and take action."
+                    + "\n\nRegards,\nTMS Team");
+            mailSender.send(msg);
+        }
+    }
+}

@@ -1,0 +1,987 @@
+<div class="tms-landlord-wrapper">
+
+  <!-- ✅ GLOBAL TOGGLE -->
+  <button class="sidebar-toggle-global" [class.collapsed]="sidebarCollapsed" (click)="toggleSidebar()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="3" y1="12" x2="21" y2="12"/>
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+
+  <!-- ══════════════════ SIDEBAR ══════════════════ -->
+  <aside class="sidebar" [class.sidebar-collapsed]="sidebarCollapsed">
+
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L2 10v12l14 8 14-8V10L16 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M16 2v20M2 10l14 8 14-8" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="brand-text" *ngIf="!sidebarCollapsed">
+        <span class="brand-name">TMS</span>
+        <span class="brand-role">Landlord Portal</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">OVERVIEW</div>
+      <button class="nav-item" [class.active]="currentView === 'dashboard'" (click)="navigateTo('dashboard')" [title]="sidebarCollapsed ? 'Dashboard' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span *ngIf="!sidebarCollapsed">Dashboard</span>
+      </button>
+
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">TENANTS</div>
+      <button class="nav-item" [class.active]="currentView === 'pending'" (click)="navigateTo('pending')" [title]="sidebarCollapsed ? 'Pending Requests' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span *ngIf="!sidebarCollapsed">Pending Requests</span>
+        <span class="nav-badge badge-warn" *ngIf="dashboardStats.pending > 0">{{ dashboardStats.pending }}</span>
+      </button>
+      <button class="nav-item" [class.active]="currentView === 'approved'" (click)="navigateTo('approved')" [title]="sidebarCollapsed ? 'Active Tenants' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span *ngIf="!sidebarCollapsed">Active Tenants</span>
+        <span class="nav-badge badge-green" *ngIf="dashboardStats.approved > 0">{{ dashboardStats.approved }}</span>
+      </button>
+      <button class="nav-item" [class.active]="currentView === 'vacate'" (click)="navigateTo('vacate')" [title]="sidebarCollapsed ? 'Vacate Requests' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <span *ngIf="!sidebarCollapsed">Vacate Requests</span>
+        <span class="nav-badge badge-red" *ngIf="dashboardStats.vacate > 0">{{ dashboardStats.vacate }}</span>
+      </button>
+
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">BILLING</div>
+      <button class="nav-item" [class.active]="currentView === 'bills'" (click)="navigateTo('bills')" [title]="sidebarCollapsed ? 'Bills' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span *ngIf="!sidebarCollapsed">Bills</span>
+      </button>
+      <button class="nav-item" [class.active]="currentView === 'twb'" (click)="navigateTo('twb')" [title]="sidebarCollapsed ? 'Tenants Without Bills' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span *ngIf="!sidebarCollapsed">Tenants w/o Bills</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" *ngIf="!sidebarCollapsed">
+        <div class="user-avatar">{{ username?.charAt(0)?.toUpperCase() }}</div>
+        <div class="user-meta">
+          <span class="user-name">{{ username }}</span>
+          <span class="user-role-tag">Landlord</span>
+        </div>
+      </div>
+      <div class="user-avatar avatar-sm" *ngIf="sidebarCollapsed">{{ username?.charAt(0)?.toUpperCase() }}</div>
+      <button class="logout-btn" (click)="logout()" [title]="sidebarCollapsed ? 'Logout' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span *ngIf="!sidebarCollapsed">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════ MAIN CONTENT ══════════════════ -->
+  <main class="main-content" [class.main-expanded]="sidebarCollapsed">
+
+    <!-- Toast -->
+    <div class="toast" *ngIf="toastMessage" [class.toast-success]="toastType === 'success'" [class.toast-error]="toastType === 'error'" [class.toast-info]="toastType === 'info'">
+      <svg *ngIf="toastType === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <svg *ngIf="toastType === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <svg *ngIf="toastType === 'info'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      {{ toastMessage }}
+    </div>
+
+    <!-- ══════ DASHBOARD ══════ -->
+    <section *ngIf="currentView === 'dashboard'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Welcome, <span class="highlight">{{ username }}</span></h1>
+          <p class="page-sub">Your property management overview</p>
+        </div>
+        <button class="icon-btn" (click)="refreshDashboard()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card stat-card--amber" (click)="navigateTo('pending')">
+          <div class="stat-icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="stat-body">
+            <div class="stat-label">Pending Requests</div>
+            <div class="stat-value">{{ dashboardStats.pending }}</div>
+            <div class="stat-hint">Awaiting review</div>
+          </div>
+        </div>
+        <div class="stat-card stat-card--green" (click)="navigateTo('approved')">
+          <div class="stat-icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <div class="stat-body">
+            <div class="stat-label">Active Tenants</div>
+            <div class="stat-value">{{ dashboardStats.approved }}</div>
+            <div class="stat-hint">Currently linked</div>
+          </div>
+        </div>
+        <div class="stat-card stat-card--red" (click)="navigateTo('vacate')">
+          <div class="stat-icon icon-red">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          </div>
+          <div class="stat-body">
+            <div class="stat-label">Vacate Requests</div>
+            <div class="stat-value">{{ dashboardStats.vacate }}</div>
+            <div class="stat-hint">Needs confirmation</div>
+          </div>
+        </div>
+        <div class="stat-card stat-card--blue" (click)="navigateTo('bills')">
+          <div class="stat-icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
+          <div class="stat-body">
+            <div class="stat-label">Unpaid Bills</div>
+            <div class="stat-value">{{ dashboardStats.billsPending }}</div>
+            <div class="stat-hint">Awaiting payment</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-title">Quick Actions</div>
+      <div class="quick-actions">
+        <button class="qa-btn" (click)="navigateTo('pending')" *ngIf="dashboardStats.pending > 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Review Pending Requests
+        </button>
+        <button class="qa-btn qa-danger" (click)="navigateTo('vacate')" *ngIf="dashboardStats.vacate > 0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          Confirm Vacate Requests
+        </button>
+        <button class="qa-btn" (click)="navigateTo('bills')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          View Bills
+        </button>
+        <button class="qa-btn" (click)="navigateTo('twb')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Tenants Without Bills
+        </button>
+      </div>
+
+      <!-- Recent Pending Tenants -->
+      <div class="section-title" style="margin-top:2rem">Recent Pending Requests</div>
+      <div class="empty-state compact" *ngIf="!pendingTenants.length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <p>No pending requests right now.</p>
+      </div>
+      <div class="tenant-cards-row" *ngIf="pendingTenants.length">
+        <div class="tenant-mini-card" *ngFor="let t of pendingTenants.slice(0,3)">
+          <div class="mini-avatar">{{ t.full_name?.charAt(0)?.toUpperCase() || t.username?.charAt(0)?.toUpperCase() }}</div>
+          <div class="mini-info">
+            <span class="mini-name">{{ t.full_name || t.username }}</span>
+            <span class="mini-date">Applied {{ formatDate(t.requested_at) }}</span>
+          </div>
+          <button class="btn-primary-sm" (click)="navigateTo('pending')">Review</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ PENDING REQUESTS ══════ -->
+    <section *ngIf="currentView === 'pending'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Pending <span class="highlight">Requests</span></h1>
+          <p class="page-sub">Review tenant applications awaiting your decision</p>
+        </div>
+        <button class="icon-btn" (click)="loadPendingTenants()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="pendingLoading"><div class="spinner"></div><span>Loading requests...</span></div>
+      <div class="empty-state" *ngIf="!pendingLoading && !pendingTenants.length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <p>No pending tenant requests at the moment.</p>
+      </div>
+
+      <div class="tenant-list" *ngIf="!pendingLoading && pendingTenants.length">
+        <div class="tenant-card" *ngFor="let tenant of pendingTenants">
+          <div class="tenant-card-header">
+            <div class="tenant-avatar">{{ tenant.full_name?.charAt(0)?.toUpperCase() || 'T' }}</div>
+            <div class="tenant-header-info">
+              <div class="tenant-name">{{ tenant.full_name || '—' }}</div>
+              <div class="tenant-username">@{{ tenant.username }}</div>
+            </div>
+            <div class="status-pill" [ngClass]="getTenantStatusClass(tenant.request_status)">{{ tenant.request_status }}</div>
+          </div>
+          <div class="tenant-card-body">
+            <div class="detail-grid">
+              <div class="detail-item"><span class="detail-label">Phone</span><span class="detail-val">{{ tenant.phone_number || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Aadhaar</span><span class="detail-val masked">XXXX-XXXX-{{ tenant.aadhar_number?.slice(-4) || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">PAN</span><span class="detail-val">{{ tenant.pan_number || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">City</span><span class="detail-val">{{ tenant.permanent_city || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">State</span><span class="detail-val">{{ tenant.permanent_state || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Applied</span><span class="detail-val">{{ formatDate(tenant.requested_at) }}</span></div>
+              <div class="detail-item full"><span class="detail-label">Address</span><span class="detail-val">{{ tenant.permanent_address || '—' }}, {{ tenant.permanent_pincode || '' }}</span></div>
+            </div>
+          </div>
+          <div class="tenant-card-footer">
+            <!-- PENDING: Review / Reject -->
+            <ng-container *ngIf="tenant.request_status === 'PENDING'">
+              <button class="btn-ghost-sm" (click)="openRejectAppModal(tenant.username)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                Reject Fields
+              </button>
+              <button class="btn-primary-sm" (click)="openReviewModal(tenant)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Review Fields
+              </button>
+            </ng-container>
+
+            <!-- ALL_FIELDS_APPROVED: Send Proposal -->
+            <ng-container *ngIf="tenant.request_status === 'ALL_FIELDS_APPROVED'">
+              <div class="info-chip chip-green">Fields Approved</div>
+              <button class="btn-primary-sm" (click)="openProposalModal(tenant.username)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                Send Proposal
+              </button>
+            </ng-container>
+
+            <!-- TERMS_PENDING -->
+            <ng-container *ngIf="tenant.request_status === 'TERMS_PENDING'">
+              <div class="info-chip chip-blue">T&amp;C Sent — Awaiting Response</div>
+              <button class="btn-ghost-sm" (click)="openTcStatus(tenant.username)">View T&amp;C Status</button>
+            </ng-container>
+
+            <!-- TERMS_PARTIALLY_ACCEPTED -->
+            <ng-container *ngIf="tenant.request_status === 'TERMS_PARTIALLY_ACCEPTED'">
+              <button class="btn-ghost-sm" (click)="openTcStatus(tenant.username)">View T&amp;C Status</button>
+              <button class="btn-primary-sm" (click)="openResendTcModal(tenant.username)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.49"/></svg>
+                Resend Corrected T&amp;C
+              </button>
+            </ng-container>
+
+            <!-- FIELDS_REJECTED -->
+            <ng-container *ngIf="tenant.request_status === 'FIELDS_REJECTED'">
+              <div class="info-chip chip-red">Awaiting Tenant Re-application</div>
+              <div class="rejected-hint" *ngIf="tenant.rejected_fields">Rejected: {{ tenant.rejected_fields }}</div>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ ACTIVE TENANTS ══════ -->
+    <section *ngIf="currentView === 'approved'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Active <span class="highlight">Tenants</span></h1>
+          <p class="page-sub">Manage your currently linked tenants</p>
+        </div>
+        <button class="icon-btn" (click)="loadApprovedTenants()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="approvedLoading"><div class="spinner"></div><span>Loading tenants...</span></div>
+      <div class="empty-state" *ngIf="!approvedLoading && !approvedTenants.length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <p>No active tenants yet.</p>
+      </div>
+
+      <div class="tenant-list" *ngIf="!approvedLoading && approvedTenants.length">
+        <div class="tenant-card tenant-card--approved" *ngFor="let tenant of approvedTenants">
+          <div class="tenant-card-header">
+            <div class="tenant-avatar avatar-green">{{ tenant.full_name?.charAt(0)?.toUpperCase() || 'T' }}</div>
+            <div class="tenant-header-info">
+              <div class="tenant-name">{{ tenant.full_name || '—' }}</div>
+              <div class="tenant-username">@{{ tenant.username }} &bull; {{ tenant.email }}</div>
+            </div>
+            <div class="billing-badges">
+              <span class="billing-badge" [class.badge-active]="hasBillingActivated(tenant)" [class.badge-inactive]="!hasBillingActivated(tenant)">
+                {{ hasBillingActivated(tenant) ? '⚡ Billing Active' : 'Billing Inactive' }}
+              </span>
+              <span class="billing-badge badge-configured" *ngIf="hasBillingConfigured(tenant)">Configured</span>
+            </div>
+          </div>
+          <div class="tenant-card-body">
+            <div class="detail-grid">
+              <div class="detail-item"><span class="detail-label">Phone</span><span class="detail-val">{{ tenant.phone_number || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Approved</span><span class="detail-val">{{ formatDate(tenant.approved_at) }}</span></div>
+              <div class="detail-item"><span class="detail-label">Monthly Rent</span><span class="detail-val">{{ tenant.monthly_rent ? '₹' + tenant.monthly_rent : '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Current Address</span><span class="detail-val">{{ tenant.current_address || 'Not Set' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Lease Start</span><span class="detail-val">{{ formatDate(tenant.lease_start_date) }}</span></div>
+              <div class="detail-item"><span class="detail-label">Lease End</span><span class="detail-val">{{ formatDate(tenant.lease_end_date) }}</span></div>
+              <div class="detail-item"><span class="detail-label">Billing Type</span><span class="detail-val">{{ tenant.billing_type || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Tenant Type</span><span class="detail-val">{{ tenant.tenant_type || '—' }}</span></div>
+            </div>
+          </div>
+          <div class="tenant-card-footer footer-wrap">
+            <button class="btn-ghost-sm" (click)="openUpdateTenantModal(tenant)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg>
+              Update Details
+            </button>
+            <button class="btn-ghost-sm" (click)="openActivateBillingModal(tenant)" *ngIf="hasBillingConfigured(tenant) && !hasBillingActivated(tenant)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Activate Billing
+            </button>
+            <button class="btn-ghost-sm" (click)="openGenerateBillModal(tenant)" *ngIf="hasBillingActivated(tenant)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+              Generate Bill
+            </button>
+            <button class="btn-danger-sm" (click)="openTerminateModal(tenant.username)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              Terminate
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ VACATE REQUESTS ══════ -->
+    <section *ngIf="currentView === 'vacate'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Vacate <span class="highlight">Requests</span></h1>
+          <p class="page-sub">Confirm or manage tenant vacate requests</p>
+        </div>
+        <button class="icon-btn" (click)="loadVacateTenants()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="vacateLoading"><div class="spinner"></div><span>Loading vacate requests...</span></div>
+      <div class="empty-state" *ngIf="!vacateLoading && !vacateTenants.length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <p>No vacate requests at the moment.</p>
+      </div>
+
+      <div class="tenant-list" *ngIf="!vacateLoading && vacateTenants.length">
+        <div class="tenant-card tenant-card--vacate" *ngFor="let tenant of vacateTenants">
+          <div class="tenant-card-header">
+            <div class="tenant-avatar avatar-orange">{{ tenant.full_name?.charAt(0)?.toUpperCase() || 'T' }}</div>
+            <div class="tenant-header-info">
+              <div class="tenant-name">{{ tenant.full_name || '—' }}</div>
+              <div class="tenant-username">@{{ tenant.username }}</div>
+            </div>
+            <div class="status-pill pill-orange">VACATE REQUESTED</div>
+          </div>
+          <div class="tenant-card-body">
+            <div class="detail-grid">
+              <div class="detail-item"><span class="detail-label">Phone</span><span class="detail-val">{{ tenant.phone_number || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Email</span><span class="detail-val">{{ tenant.email || '—' }}</span></div>
+              <div class="detail-item"><span class="detail-label">Vacate Requested</span><span class="detail-val warn-text">{{ formatDate(tenant.vacate_requested_at) }}</span></div>
+              <div class="detail-item"><span class="detail-label">Approved On</span><span class="detail-val">{{ formatDate(tenant.approved_at) }}</span></div>
+            </div>
+            <div class="info-alert alert-warn" style="margin-top:0.75rem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Confirming vacate will permanently detach this tenant from your property.
+            </div>
+          </div>
+          <div class="tenant-card-footer">
+            <button class="btn-ghost-sm" (click)="openTerminateModal(tenant.username)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              Force Terminate
+            </button>
+            <button class="btn-primary-sm btn-success" (click)="openConfirmVacateModal(tenant.username)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              Confirm Vacate
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ BILLS ══════ -->
+    <section *ngIf="currentView === 'bills'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Bills <span class="highlight">Management</span></h1>
+          <p class="page-sub">Search and track all tenant bills</p>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Month</label>
+          <input type="month" [(ngModel)]="billFilter.month" class="filter-input"/>
+        </div>
+        <div class="filter-group">
+          <label>Bill Status</label>
+          <select [(ngModel)]="billFilter.billStatus" class="filter-select">
+            <option value="">All</option>
+            <option value="SENT">Sent</option>
+            <option value="PAID">Paid</option>
+            <option value="OVERDUE">Overdue</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Payment Status</label>
+          <select [(ngModel)]="billFilter.paymentStatus" class="filter-select">
+            <option value="">All</option>
+            <option value="PENDING">Pending</option>
+            <option value="SUCCESS">Paid</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Tenant ID</label>
+          <input type="number" [(ngModel)]="billFilter.tenantId" placeholder="Tenant ID" class="filter-input" style="width:100px"/>
+        </div>
+        <button class="btn-ghost" (click)="clearBillFilters()">Clear</button>
+        <button class="btn-primary-sm" (click)="searchBills()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Search
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="billsLoading"><div class="spinner"></div><span>Loading bills...</span></div>
+      <div class="empty-state" *ngIf="!billsLoading && !bills.length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <p>No bills found. Use the filters above to search.</p>
+      </div>
+
+      <div class="bills-list" *ngIf="!billsLoading && bills.length">
+        <div class="bill-card" *ngFor="let bill of bills">
+          <div class="bill-card-header">
+            <div class="bill-month">{{ bill.month }}</div>
+            <div class="bill-status-badges">
+              <span class="status-chip" [ngClass]="getBillStatusClass(bill.billStatus)">{{ bill.billStatus }}</span>
+              <span class="status-chip" [ngClass]="getPaymentStatusClass(bill.paymentStatus)">{{ bill.paymentStatus }}</span>
+            </div>
+          </div>
+          <div class="bill-card-body">
+            <div class="bill-amount">₹{{ bill.totalAmount | number:'1.2-2' }}</div>
+            <div class="bill-due" *ngIf="bill.dueDate">Due: {{ formatDate(bill.dueDate) }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ TENANTS WITHOUT BILLS ══════ -->
+    <section *ngIf="currentView === 'twb'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Tenants <span class="highlight">Without Bills</span></h1>
+          <p class="page-sub">Find tenants who don't have bills generated for a month</p>
+        </div>
+      </div>
+
+      <div class="twb-search-bar">
+        <div class="filter-group">
+          <label>Select Month <span class="req">*</span></label>
+          <input type="month" [(ngModel)]="twbMonth" class="filter-input"/>
+        </div>
+        <button class="btn-primary-sm" (click)="loadTenantsWithoutBills()" [disabled]="twbLoading">
+          <div class="btn-spinner" *ngIf="twbLoading"></div>
+          <svg *ngIf="!twbLoading" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          {{ twbLoading ? 'Loading...' : 'Check' }}
+        </button>
+      </div>
+
+      <div *ngIf="tenantsWithoutBills">
+        <!-- Billing Not Activated -->
+        <div class="twb-section">
+          <div class="twb-section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Billing Not Activated
+            <span class="count-badge">{{ tenantsWithoutBills.billingNotActivated?.length || 0 }}</span>
+          </div>
+          <div class="empty-state compact" *ngIf="!tenantsWithoutBills.billingNotActivated?.length">
+            <p>All configured tenants have billing activated.</p>
+          </div>
+          <div class="twb-tenant-list" *ngIf="tenantsWithoutBills.billingNotActivated?.length">
+            <div class="twb-tenant-item" *ngFor="let t of tenantsWithoutBills.billingNotActivated">
+              <div class="mini-avatar">{{ t.full_name?.charAt(0)?.toUpperCase() || 'T' }}</div>
+              <div class="mini-info">
+                <span class="mini-name">{{ t.full_name || t.username }}</span>
+                <span class="mini-date">@{{ t.username }}</span>
+              </div>
+              <button class="btn-primary-sm" (click)="openActivateBillingModal(t)">Activate Billing</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bill Not Generated -->
+        <div class="twb-section">
+          <div class="twb-section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Bill Not Generated
+            <span class="count-badge">{{ tenantsWithoutBills.billNotGenerated?.length || 0 }}</span>
+          </div>
+          <div class="empty-state compact" *ngIf="!tenantsWithoutBills.billNotGenerated?.length">
+            <p>All active tenants have bills generated for this month.</p>
+          </div>
+          <div class="twb-tenant-list" *ngIf="tenantsWithoutBills.billNotGenerated?.length">
+            <div class="twb-tenant-item" *ngFor="let t of tenantsWithoutBills.billNotGenerated">
+              <div class="mini-avatar avatar-orange">{{ t.full_name?.charAt(0)?.toUpperCase() || 'T' }}</div>
+              <div class="mini-info">
+                <span class="mini-name">{{ t.full_name || t.username }}</span>
+                <span class="mini-date">@{{ t.username }} &bull; Type: {{ t.billing_type }}</span>
+              </div>
+              <button class="btn-primary-sm" (click)="openGenerateBillModal(t)">Generate Bill</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="!tenantsWithoutBills && !twbLoading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>
+        <p>Select a month and click Check to see results.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ════════════════════ MODALS ════════════════════ -->
+
+<!-- Review Fields Modal -->
+<div class="modal-overlay" *ngIf="showReviewModal" (click)="showReviewModal = false">
+  <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Review Tenant Fields</h3>
+        <p class="modal-sub">{{ selectedTenant?.full_name }} &bull; @{{ selectedTenant?.username }}</p>
+      </div>
+      <button class="modal-close" (click)="showReviewModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-alert alert-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        To <strong>approve all fields</strong>, click "Approve All". To reject specific fields, select them below and click "Reject Selected".
+      </div>
+      <div class="review-fields-grid">
+        <div class="field-check-item" *ngFor="let field of allFieldsList" (click)="toggleReviewField(field)" [class.field-selected]="isFieldSelected(field)">
+          <div class="field-check-box">
+            <svg *ngIf="isFieldSelected(field)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span>{{ formatFieldName(field) }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showReviewModal = false">Cancel</button>
+      <button class="btn-ghost" [disabled]="!reviewFields.length || reviewing" (click)="submitReview(false)">
+        <div class="btn-spinner" *ngIf="reviewing"></div>
+        {{ reviewing ? 'Rejecting...' : 'Reject Selected (' + reviewFields.length + ')' }}
+      </button>
+      <button class="btn-primary" [disabled]="reviewing" (click)="submitReview(true)">
+        <div class="btn-spinner" *ngIf="reviewing"></div>
+        <svg *ngIf="!reviewing" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Approve All Fields
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Application Modal -->
+<div class="modal-overlay" *ngIf="showRejectAppModal" (click)="showRejectAppModal = false">
+  <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Reject Application Fields</h3>
+        <p class="modal-sub">@{{ rejectAppUsername }} — Select fields to reject</p>
+      </div>
+      <button class="modal-close" (click)="showRejectAppModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-alert alert-warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        The tenant will be notified to re-submit the selected fields. They have 3 attempts total.
+      </div>
+      <div class="review-fields-grid">
+        <div class="field-check-item" *ngFor="let field of allFieldsList" (click)="toggleRejectField(field)" [class.field-selected]="isRejectFieldSelected(field)">
+          <div class="field-check-box">
+            <svg *ngIf="isRejectFieldSelected(field)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <span>{{ formatFieldName(field) }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showRejectAppModal = false">Cancel</button>
+      <button class="btn-danger" [disabled]="!rejectAppFields.length || rejectingApp" (click)="submitRejectApp()">
+        <div class="btn-spinner" *ngIf="rejectingApp"></div>
+        {{ rejectingApp ? 'Rejecting...' : 'Reject Selected Fields' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Send Proposal Modal -->
+<div class="modal-overlay" *ngIf="showProposalModal" (click)="showProposalModal = false">
+  <div class="modal-box modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-purple">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Send Lease Proposal</h3>
+        <p class="modal-sub">@{{ proposalTenantUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showProposalModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-alert alert-info" style="margin-bottom:1rem">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>
+        BILLING items: use keys <strong>RENT, DEPOSIT, MAINTENANCE, ELECTRICITY</strong>. At least RENT and ELECTRICITY are mandatory.
+      </div>
+      <div class="proposal-items">
+        <div class="proposal-item" *ngFor="let item of proposalItems; let i = index">
+          <div class="proposal-item-header">
+            <span class="proposal-item-num">Term {{ i + 1 }}</span>
+            <select [(ngModel)]="item.term_type" class="filter-select">
+              <option value="TNC">T&amp;C</option>
+              <option value="BILLING">Billing</option>
+            </select>
+            <button class="remove-item-btn" (click)="removeProposalItem(i)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="proposal-item-body">
+            <div class="form-group" *ngIf="item.term_type === 'BILLING'">
+              <label>Billing Key</label>
+              <select [(ngModel)]="item.term_text" class="filter-select full-width">
+                <option value="">Select...</option>
+                <option *ngFor="let k of billingKeys" [value]="k">{{ k }}</option>
+              </select>
+            </div>
+            <div class="form-group" *ngIf="item.term_type === 'TNC'">
+              <label>Term Text</label>
+              <div class="input-wrapper"><input type="text" [(ngModel)]="item.term_text" placeholder="Enter term or condition..."/></div>
+            </div>
+            <div class="form-group" *ngIf="item.term_type === 'BILLING'">
+              <label>Amount (₹)</label>
+              <div class="input-wrapper"><input type="number" [(ngModel)]="item.value" placeholder="e.g. 8000" min="0"/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="add-term-btn" (click)="addProposalItem()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Another Term
+      </button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showProposalModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="sendingProposal" (click)="submitProposal()">
+        <div class="btn-spinner" *ngIf="sendingProposal"></div>
+        {{ sendingProposal ? 'Sending...' : 'Send Proposal' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TC Status Modal -->
+<div class="modal-overlay" *ngIf="showTcStatusModal" (click)="showTcStatusModal = false">
+  <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">T&amp;C Status</h3>
+        <p class="modal-sub">@{{ tcStatusTenantUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showTcStatusModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="loading-state" *ngIf="tcStatusLoading"><div class="spinner"></div><span>Loading...</span></div>
+      <div *ngIf="!tcStatusLoading">
+        <div class="tc-group" *ngIf="getBillingTcItems().length">
+          <div class="tc-group-label">Billing Terms</div>
+          <div class="tc-status-item" *ngFor="let t of getBillingTcItems()">
+            <span class="term-num">#{{ t.term_number }}</span>
+            <span class="term-key">{{ t.term_text }}</span>
+            <span class="term-val" *ngIf="t.term_value">₹{{ t.term_value }}</span>
+            <span class="term-status-chip" [ngClass]="getTermStatusClass(t.term_status)">{{ t.term_status }}</span>
+          </div>
+        </div>
+        <div class="tc-group" *ngIf="getTncTcItems().length" style="margin-top:1rem">
+          <div class="tc-group-label">T&amp;C Terms</div>
+          <div class="tc-status-item" *ngFor="let t of getTncTcItems()">
+            <span class="term-num">#{{ t.term_number }}</span>
+            <span class="term-text-val">{{ t.term_text }}</span>
+            <span class="term-status-chip" [ngClass]="getTermStatusClass(t.term_status)">{{ t.term_status }}</span>
+          </div>
+        </div>
+        <div class="empty-state compact" *ngIf="!tcStatusItems.length">
+          <p>No T&amp;C terms found.</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showTcStatusModal = false">Close</button>
+      <button class="btn-primary" (click)="showTcStatusModal = false; openResendTcModal(tcStatusTenantUsername)">Resend Corrected T&amp;C</button>
+    </div>
+  </div>
+</div>
+
+<!-- Resend TC Modal -->
+<div class="modal-overlay" *ngIf="showResendTcModal" (click)="showResendTcModal = false">
+  <div class="modal-box modal-xl" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-amber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.49"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Resend Corrected T&amp;C</h3>
+        <p class="modal-sub">@{{ resendTcTenantUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showResendTcModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Corrected Terms -->
+      <div class="tc-edit-section" *ngIf="correctedTerms.length">
+        <div class="tc-section-label">Correct Rejected Terms</div>
+        <div class="proposal-item" *ngFor="let term of correctedTerms">
+          <div class="proposal-item-header">
+            <span class="proposal-item-num">Term #{{ term.term_number }}</span>
+            <span class="term-type-badge" [class.type-billing]="term.term_type === 'BILLING'" [class.type-tnc]="term.term_type === 'TNC'">{{ term.term_type }}</span>
+          </div>
+          <div class="proposal-item-body">
+            <div class="form-group" *ngIf="term.term_type === 'BILLING'">
+              <label>Billing Key</label>
+              <select [(ngModel)]="term.term_text" class="filter-select full-width">
+                <option *ngFor="let k of billingKeys" [value]="k">{{ k }}</option>
+              </select>
+            </div>
+            <div class="form-group" *ngIf="term.term_type === 'TNC'">
+              <label>Corrected Text</label>
+              <div class="input-wrapper"><input type="text" [(ngModel)]="term.term_text" placeholder="Corrected term..."/></div>
+            </div>
+            <div class="form-group" *ngIf="term.term_type === 'BILLING'">
+              <label>New Amount (₹)</label>
+              <div class="input-wrapper"><input type="number" [(ngModel)]="term.value" min="0"/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- New Terms -->
+      <div class="tc-edit-section" style="margin-top:1.25rem">
+        <div class="tc-section-label">Add New Terms (Optional)</div>
+        <div class="proposal-item" *ngFor="let term of newTerms; let i = index">
+          <div class="proposal-item-header">
+            <span class="proposal-item-num">New Term</span>
+            <select [(ngModel)]="term.term_type" class="filter-select">
+              <option value="TNC">T&amp;C</option>
+              <option value="BILLING">Billing</option>
+            </select>
+            <button class="remove-item-btn" (click)="removeNewTerm(i)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="proposal-item-body">
+            <div class="form-group">
+              <label>{{ term.term_type === 'BILLING' ? 'Billing Key' : 'Term Text' }}</label>
+              <div class="input-wrapper" *ngIf="term.term_type === 'TNC'"><input type="text" [(ngModel)]="term.term_text" placeholder="New term..."/></div>
+              <select *ngIf="term.term_type === 'BILLING'" [(ngModel)]="term.term_text" class="filter-select full-width">
+                <option value="">Select...</option>
+                <option *ngFor="let k of billingKeys" [value]="k">{{ k }}</option>
+              </select>
+            </div>
+            <div class="form-group" *ngIf="term.term_type === 'BILLING'">
+              <label>Amount (₹)</label>
+              <div class="input-wrapper"><input type="number" [(ngModel)]="term.value" min="0"/></div>
+            </div>
+          </div>
+        </div>
+        <button class="add-term-btn" (click)="addNewTerm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add New Term
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showResendTcModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="resendingTc" (click)="submitResendTc()">
+        <div class="btn-spinner" *ngIf="resendingTc"></div>
+        {{ resendingTc ? 'Sending...' : 'Send Corrected T&C' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Activate Billing Modal -->
+<div class="modal-overlay" *ngIf="showActivateBillingModal" (click)="showActivateBillingModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Activate Tenant Billing</h3>
+        <p class="modal-sub">Set up billing configuration</p>
+      </div>
+      <button class="modal-close" (click)="showActivateBillingModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Tenant Type <span class="req">*</span></label>
+        <select [(ngModel)]="activateBillingForm.tenant_type" class="filter-select full-width">
+          <option value="">Select type...</option>
+          <option value="FAMILY">FAMILY (Single Payer)</option>
+          <option value="BACHELOR">BACHELOR (Shared Split)</option>
+          <option value="PG">PG (Fixed Per Tenant)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Billing Start Date <span class="req">*</span></label>
+        <div class="input-wrapper"><input type="datetime-local" [(ngModel)]="activateBillingForm.start_date"/></div>
+      </div>
+      <div class="form-group">
+        <label>Initial Meter Reading <span class="req">*</span></label>
+        <div class="input-wrapper">
+          <input type="number" [(ngModel)]="activateBillingForm.initial_meter_reading" placeholder="e.g. 1024.5" min="0" step="0.1"/>
+        </div>
+        <small class="field-hint">Enter the electricity meter reading at the time of billing activation.</small>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showActivateBillingModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="activatingBilling" (click)="submitActivateBilling()">
+        <div class="btn-spinner" *ngIf="activatingBilling"></div>
+        {{ activatingBilling ? 'Activating...' : 'Activate Billing' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Generate Bill Modal -->
+<div class="modal-overlay" *ngIf="showGenerateBillModal" (click)="showGenerateBillModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Generate Monthly Bill</h3>
+        <p class="modal-sub">{{ generateBillTenantName }}</p>
+      </div>
+      <button class="modal-close" (click)="showGenerateBillModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-alert alert-info">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg>
+        Bills can only be generated for the <strong>previous month</strong>, after the month has ended.
+      </div>
+      <div class="form-group" style="margin-top:1rem">
+        <label>Current Meter Reading <span class="req">*</span></label>
+        <div class="input-wrapper">
+          <input type="number" [(ngModel)]="currentReading" placeholder="e.g. 1256.7" min="0" step="0.1"/>
+        </div>
+        <small class="field-hint">Enter the current electricity meter reading. Units consumed = Current − Previous reading.</small>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showGenerateBillModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="generatingBill || currentReading === null" (click)="submitGenerateBill()">
+        <div class="btn-spinner" *ngIf="generatingBill"></div>
+        {{ generatingBill ? 'Generating...' : 'Generate Bill' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Update Tenant Details Modal -->
+<div class="modal-overlay" *ngIf="showUpdateTenantModal" (click)="showUpdateTenantModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Update Tenant Details</h3>
+        <p class="modal-sub">@{{ updateTenantUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showUpdateTenantModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Current Address</label>
+        <div class="input-wrapper"><input type="text" [(ngModel)]="updateTenantForm.current_address" placeholder="Current residence address"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Lease Start Date</label>
+          <div class="input-wrapper"><input type="date" [(ngModel)]="updateTenantForm.lease_start_date"/></div>
+        </div>
+        <div class="form-group">
+          <label>Lease End Date</label>
+          <div class="input-wrapper"><input type="date" [(ngModel)]="updateTenantForm.lease_end_date"/></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Monthly Rent (₹)</label>
+        <div class="input-wrapper"><input type="number" [(ngModel)]="updateTenantForm.monthly_rent" placeholder="e.g. 8000" min="0"/></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showUpdateTenantModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="updatingTenant" (click)="submitUpdateTenant()">
+        <div class="btn-spinner" *ngIf="updatingTenant"></div>
+        {{ updatingTenant ? 'Saving...' : 'Save Changes' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Vacate Modal -->
+<div class="modal-overlay" *ngIf="showConfirmVacateModal" (click)="showConfirmVacateModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Confirm Vacate Request</h3>
+        <p class="modal-sub">@{{ vacateConfirmUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showConfirmVacateModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Are you sure you want to <strong>confirm this vacate request</strong>? The tenant will be permanently detached from your property. This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showConfirmVacateModal = false">Cancel</button>
+      <button class="btn-primary btn-success-solid" [disabled]="confirmingVacate" (click)="confirmVacate()">
+        <div class="btn-spinner" *ngIf="confirmingVacate"></div>
+        {{ confirmingVacate ? 'Confirming...' : 'Yes, Confirm Vacate' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Terminate Tenant Modal -->
+<div class="modal-overlay" *ngIf="showTerminateModal" (click)="showTerminateModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Terminate Tenant</h3>
+        <p class="modal-sub">@{{ terminateUsername }}</p>
+      </div>
+      <button class="modal-close" (click)="showTerminateModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-alert alert-danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <strong>Warning:</strong> This will permanently delete all billing data, lease agreements, and identity links for this tenant. This action is irreversible.
+      </div>
+      <p class="confirm-text" style="margin-top:1rem">Are you sure you want to <strong>terminate</strong> this tenant?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showTerminateModal = false">Cancel</button>
+      <button class="btn-danger" [disabled]="terminating" (click)="confirmTerminate()">
+        <div class="btn-spinner" *ngIf="terminating"></div>
+        {{ terminating ? 'Terminating...' : 'Yes, Terminate Tenant' }}
+      </button>
+    </div>
+  </div>
+</div>

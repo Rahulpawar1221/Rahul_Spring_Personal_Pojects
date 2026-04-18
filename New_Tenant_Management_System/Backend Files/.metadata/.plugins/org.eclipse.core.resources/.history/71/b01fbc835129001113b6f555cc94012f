@@ -1,0 +1,379 @@
+package com.example.new_tenant_management_system.Controllers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.new_tenant_management_system.Dto.landlord_details_dto;
+import com.example.new_tenant_management_system.Dto.landlord_register_dto;
+import com.example.new_tenant_management_system.Dto.landlord_resend_tc_dto;
+import com.example.new_tenant_management_system.Dto.landlord_track_dto;
+import com.example.new_tenant_management_system.Service.landlord_service;
+import java.util.List;
+import com.example.new_tenant_management_system.Dto.landlord_send_tc_dto;
+import com.example.new_tenant_management_system.Dto.landlord_tenant_update_dto;
+import com.example.new_tenant_management_system.Dto.tenant_field_review_dto;
+import com.example.new_tenant_management_system.Dto.tenant_response_dto;
+import com.example.new_tenant_management_system.Dto.tenant_tc_status_dto;
+
+@RestController
+@RequestMapping("/api/landlord")
+public class landlord_controller {
+
+    @Autowired
+    private landlord_service landlordService;
+
+// ===================== REGISTER - Screen 1 =====================
+ // ===================== REGISTER - Screen 1 =====================
+    @PostMapping("/register")
+    public ResponseEntity<String> register(@RequestBody landlord_register_dto dto) {
+        String result = landlordService.registerLandlord(dto);
+
+        if (result.equals("USERNAME_TAKEN")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This username is already registered. If this is your account please login instead.");
+        }
+        if (result.equals("EMAIL_TAKEN")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This email is already registered. If this is your account please login instead.");
+        }
+        // Same person, OTP still valid → redirect to OTP screen
+        if (result.equals("OTP_ALREADY_SENT")) {
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body("OTP_ALREADY_SENT: An OTP was already sent to your email and is still valid. Please check your email and verify.");
+        }
+        // OTP expired but record still in DB → fresh OTP sent → redirect to OTP screen with pre-filled email
+        if (result.startsWith("OTP_RESENT_FRESH:")) {
+            String email = result.substring("OTP_RESENT_FRESH:".length());
+            return ResponseEntity.status(HttpStatus.RESET_CONTENT)
+                    .body("OTP_RESENT_FRESH:" + email);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body("Registration initiated. OTP sent to your email, please verify.");
+    }
+
+// ===================== VERIFY OTP - Screen 2 =====================
+    @PostMapping("/verify-otp")
+    public ResponseEntity<String> verifyOtp(@RequestParam String username, @RequestParam String otp) {
+        String result = landlordService.verifyOtp(username, otp);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+        if (result.equals("ALREADY_VERIFIED")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Already verified, please proceed to fill your details.");
+        }
+        if (result.equals("OTP_EXPIRED")) {
+            return ResponseEntity.status(HttpStatus.GONE).body("OTP expired, please request a new one.");
+        }
+        if (result.equals("INCORRECT_OTP")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Incorrect OTP, please try again.");
+        }
+        return ResponseEntity.ok("Email verified successfully. Please fill in your personal and property details.");
+    }
+
+// ===================== RESEND OTP - Screen 2 =====================
+    @PostMapping("/resend-otp")
+    public ResponseEntity<String> resendOtp(@RequestParam String username) {
+        String result = landlordService.resendOtp(username);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+        if (result.equals("ALREADY_VERIFIED")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Already verified, please proceed to fill your details.");
+        }
+        return ResponseEntity.ok("OTP resent to your registered email.");
+    }
+
+// ===================== SUBMIT DETAILS - Screen 3 =====================
+    @PostMapping("/submit-details")
+    public ResponseEntity<String> submitDetails(@RequestParam String username,
+                                                 @RequestBody landlord_details_dto dto) {
+        String result = landlordService.submitDetails(username, dto);
+
+        if (result.equals("LANDLORD_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+        }
+        if (result.equals("NOT_VERIFIED")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Please verify your email first.");
+        }
+        if (result.startsWith("MISSING_")) {
+            String field = result.substring("MISSING_".length()).replace("_", " ").toLowerCase();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Please provide your " + field + ".");
+        }
+        return ResponseEntity.ok("Details submitted successfully. Your application is under review.");
+    }
+
+// ===================== TRACK APPLICATION - Public =====================
+    @GetMapping("/track-application")
+    public ResponseEntity<?> trackApplication(@RequestParam String usernameOrEmail) {
+        landlord_track_dto result = landlordService.trackApplication(usernameOrEmail);
+
+        if (result == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No application found with this username or email.");
+        }
+        return ResponseEntity.ok(result);
+    }
+    
+ // ===================== REJECT TENANCY APPLICATION (pre-approval) =====================
+    @PutMapping("/reject-application")
+    public ResponseEntity<String> rejectApplication(@RequestParam String tenantUsername,
+                                                     @RequestParam String reason) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.rejectApplication(tenantUsername, landlordUsername, reason);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND" -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Landlord not found.");
+            case "TENANT_NOT_FOUND"   -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Tenant not found.");
+            case "UNAUTHORIZED"       -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                          .body("This tenant does not belong to your landlord code.");
+            case "CANNOT_REJECT"      -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                          .body("You cannot reject at this stage. If tenant is fully linked use terminate-tenant instead.");
+            case "MISSING_REASON"     -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                          .body("Please provide a rejection reason.");
+            default -> ResponseEntity.ok("Tenancy application rejected. Tenant has been notified.");
+        };
+    }
+
+// ===================== RE-APPLY AFTER REJECTION =====================
+    @PutMapping("/re-apply")
+    public ResponseEntity<String> reApply(@RequestParam String username,
+                                           @RequestBody landlord_details_dto dto) {
+        String result = landlordService.reApply(username, dto);
+
+        if (result.equals("LANDLORD_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+        }
+        if (result.equals("NOT_REJECTED")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Your application is not in rejected state.");
+        }
+        if (result.equals("NO_REJECTED_FIELDS_FOUND")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("No rejected fields found, please contact support.");
+        }
+        if (result.startsWith("MISSING_")) {
+            String field = result.substring("MISSING_".length()).replace("_", " ").toLowerCase();
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Please provide your " + field + ".");
+        }
+        return ResponseEntity.ok("Re-application submitted successfully. Your application is under review again.");
+    }
+    
+ // ===================== GET T&C PREVIEW BY LANDLORD CODE (Public) =====================
+ // ===================== SEND FRESH T&C TO TENANT =====================
+    @PutMapping("/send-tc")
+    public ResponseEntity<String> sendFreshTc(@RequestParam String tenantUsername,
+                                               @RequestBody landlord_send_tc_dto dto) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.sendFreshTc(tenantUsername, landlordUsername, dto);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND"          -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+            case "TENANT_NOT_FOUND"            -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Tenant not found.");
+            case "UNAUTHORIZED"                -> ResponseEntity.status(HttpStatus.FORBIDDEN).body("This tenant does not belong to your landlord code.");
+            case "NOT_IN_PENDING_STATE"        -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Tenant fields must be fully approved before sending T&C.");
+            case "MISSING_TERMS"               -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Please provide at least one term.");
+            default -> ResponseEntity.ok("Terms & Conditions sent to tenant successfully.");
+        };
+    }
+
+// ===================== RESEND CORRECTED T&C =====================
+ // ===================== RESEND CORRECTED T&C =====================
+    @PutMapping("/resend-tc")
+    public ResponseEntity<String> resendCorrectedTc(@RequestParam String tenantUsername,
+                                                     @RequestBody landlord_resend_tc_dto dto) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.resendCorrectedTc(tenantUsername, landlordUsername, dto);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND"              -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+            case "TENANT_NOT_FOUND"                -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Tenant not found.");
+            case "UNAUTHORIZED"                    -> ResponseEntity.status(HttpStatus.FORBIDDEN).body("This tenant does not belong to your landlord code.");
+            case "NOT_IN_PARTIALLY_ACCEPTED_STATE" -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Tenant has not partially responded to T&C yet.");
+            case "MISSING_TERMS"                   -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Please provide corrected terms or new terms.");
+            default -> {
+                if (result.startsWith("INVALID_TERM_NUMBER:")) {
+                    String num = result.substring("INVALID_TERM_NUMBER:".length());
+                    yield ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                            .body("Term number " + num + " was not rejected by the tenant. Only send corrected terms for rejected term numbers.");
+                }
+                if (result.startsWith("MISSING_TERM_TEXT:")) {
+                    String num = result.substring("MISSING_TERM_TEXT:".length());
+                    yield ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                            .body("Please provide text for term number " + num + ".");
+                }
+                yield ResponseEntity.ok("Corrected Terms & Conditions resent to tenant successfully.");
+            }
+        };
+    }
+
+// ===================== GET T&C STATUS FOR LANDLORD =====================
+    @GetMapping("/tc-status")
+    public ResponseEntity<?> getTcStatus(@RequestParam String tenantUsername) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<tenant_tc_status_dto> result = landlordService.getTcStatusForLandlord(
+                tenantUsername, landlordUsername);
+
+        if (result == null) return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                   .body("Tenant or landlord not found.");
+        if (result.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                     .body("No T&C terms found for this tenant.");
+        return ResponseEntity.ok(result);
+    }
+
+// ===================== GET PENDING TENANT REQUESTS =====================
+    @GetMapping("/pending-tenants")
+    public ResponseEntity<?> getPendingTenants() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<tenant_response_dto> result = landlordService.getPendingTenantRequests(username);
+
+        if (result == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+        if (result.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No pending tenant requests.");
+        return ResponseEntity.ok(result);
+    }
+
+// ===================== GET APPROVED TENANTS =====================
+    @GetMapping("/approved-tenants")
+    public ResponseEntity<?> getApprovedTenants() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<tenant_response_dto> result = landlordService.getApprovedTenants(username);
+
+        if (result == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+        if (result.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No approved tenants found.");
+        return ResponseEntity.ok(result);
+    }
+
+// ===================== REVIEW TENANT FIELDS =====================
+    @PutMapping("/review-tenant-fields")
+    public ResponseEntity<String> reviewTenantFields(@RequestParam String tenantUsername,
+                                                      @RequestBody tenant_field_review_dto dto) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.reviewTenantFields(tenantUsername, landlordUsername, dto);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND"  -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+            case "TENANT_NOT_FOUND"    -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Tenant not found.");
+            case "UNAUTHORIZED"        -> ResponseEntity.status(HttpStatus.FORBIDDEN).body("This tenant does not belong to your landlord code.");
+            case "NO_PENDING_REQUEST"  -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("This tenant has no pending request.");
+            case "ALL_FIELDS_APPROVED" -> ResponseEntity.ok("All fields approved. You can now send Terms & Conditions to the tenant via /send-tc endpoint.");
+            case "FIELDS_REJECTED"     -> ResponseEntity.ok("Selected fields rejected. Tenant has been notified to re-submit.");
+            default -> ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Something went wrong.");
+        };
+    }
+
+// ===================== UPDATE TENANT DETAILS =====================
+    @PutMapping("/update-tenant-details")
+    public ResponseEntity<String> updateTenantDetails(@RequestParam String tenantUsername,
+                                                       @RequestBody landlord_tenant_update_dto dto) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.updateTenantDetails(tenantUsername, landlordUsername, dto);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND"  -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Landlord not found.");
+            case "TENANT_NOT_FOUND"    -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("Tenant not found.");
+            case "UNAUTHORIZED"        -> ResponseEntity.status(HttpStatus.FORBIDDEN).body("This tenant does not belong to your landlord code.");
+            case "TENANT_NOT_APPROVED" -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Tenant is not yet approved.");
+            default -> ResponseEntity.ok("Tenant details updated successfully.");
+        };
+    }
+    
+ // ===================== TERMINATE TENANT =====================
+    @PutMapping("/terminate-tenant")
+    public ResponseEntity<String> terminateTenant(@RequestParam String tenantUsername) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.terminateTenant(tenantUsername, landlordUsername);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND" -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Landlord not found.");
+            case "TENANT_NOT_FOUND"   -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Tenant not found.");
+            case "UNAUTHORIZED"       -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                          .body("This tenant does not belong to your landlord code.");
+            case "TENANT_NOT_ACTIVE"  -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                          .body("Tenant is not currently active under your property.");
+            default -> ResponseEntity.ok("Tenant terminated successfully.");
+        };
+    }
+
+// ===================== GET VACATE REQUESTED TENANTS =====================
+    @GetMapping("/vacate-requested-tenants")
+    public ResponseEntity<?> getVacateRequestedTenants() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        List<tenant_response_dto> result = landlordService.getVacateRequestedTenants(username);
+
+        if (result == null) return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                   .body("Landlord not found.");
+        if (result.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                     .body("No vacate requests found.");
+        return ResponseEntity.ok(result);
+    }
+
+// ===================== CONFIRM VACATE REQUEST =====================
+    @PutMapping("/confirm-vacate")
+    public ResponseEntity<String> confirmVacateRequest(@RequestParam String tenantUsername) {
+        String landlordUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        String result = landlordService.confirmVacateRequest(tenantUsername, landlordUsername);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND" -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Landlord not found.");
+            case "TENANT_NOT_FOUND"   -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Tenant not found.");
+            case "UNAUTHORIZED"       -> ResponseEntity.status(HttpStatus.FORBIDDEN)
+                                          .body("This tenant does not belong to your landlord code.");
+            case "NO_VACATE_REQUEST"  -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                          .body("This tenant has not raised a vacate request.");
+            default -> ResponseEntity.ok("Vacate request confirmed. Tenant has been detached successfully.");
+        };
+    }
+    
+ // ===================== WITHDRAW APPLICATION =====================
+    @DeleteMapping("/withdraw-application")
+    public ResponseEntity<String> withdrawApplication(@RequestParam String username) {
+        String result = landlordService.withdrawApplication(username);
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND" -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                          .body("Landlord not found.");
+            case "CANNOT_WITHDRAW"    -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                          .body("You cannot withdraw at this stage. Only pending or escalated applications can be withdrawn.");
+            default -> ResponseEntity.ok("Application withdrawn successfully. You are free to register again.");
+        };
+    }
+
+// ===================== ESCALATE TO SUPER ADMIN =====================
+    @PostMapping("/escalate-to-super-admin")
+    public ResponseEntity<String> escalateToSuperAdmin(@RequestParam String username,
+                                                        @RequestParam String reason) {
+        String result = landlordService.escalateToSuperAdmin(username, reason);
+
+        if (result.startsWith("TOO_EARLY:")) {
+            String daysRemaining = result.substring("TOO_EARLY:".length());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("You cannot escalate yet. Please wait " + daysRemaining
+                            + " more day(s) before escalating to super admin.");
+        }
+
+        return switch (result) {
+            case "LANDLORD_NOT_FOUND"   -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                                            .body("Landlord not found.");
+            case "NOT_IN_PENDING_STATE" -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                            .body("You can only escalate when your application is pending or already escalated.");
+            case "MISSING_REASON"       -> ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                                            .body("Please provide a reason for escalation.");
+            default -> ResponseEntity.ok("Escalation submitted successfully. Super Admin has been notified and will review your case.");
+        };
+    }
+}

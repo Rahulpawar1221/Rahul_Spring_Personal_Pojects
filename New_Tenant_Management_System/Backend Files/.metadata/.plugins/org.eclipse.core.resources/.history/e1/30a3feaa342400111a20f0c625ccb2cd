@@ -1,0 +1,11 @@
+package com.example.new_tenant_management_system.Entity;
+
+public enum TenantRequestStatus {
+	PENDING,
+    FIELDS_REJECTED,
+    TERMS_PENDING,
+    TERMS_PARTIALLY_ACCEPTED,
+    APPROVED,
+    VACATE_REQUESTED,
+    CANCELLED 
+}

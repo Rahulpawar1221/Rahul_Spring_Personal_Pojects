@@ -1,0 +1,20 @@
+package com.example.new_tenant_management_system.Dto;
+
+import java.time.LocalDateTime;
+
+import com.example.new_tenant_management_system.Enums.TenantType;
+
+import lombok.Data;
+
+@Data
+public class activate_tenant_billing_dto {
+
+    @NotNull
+    private Long tenant_id;
+
+    @NotNull
+    private TenantType tenant_type;
+
+    @NotNull
+    private LocalDateTime start_date; // 🔥 REQUIRED
+}

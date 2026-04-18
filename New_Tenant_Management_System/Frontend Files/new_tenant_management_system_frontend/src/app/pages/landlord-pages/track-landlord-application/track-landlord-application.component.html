@@ -1,0 +1,721 @@
+<div class="tla-wrapper">
+  <!-- ══ STEP 1 — EMAIL LOOKUP ══ -->
+  <div class="tla-panel" *ngIf="step === 'email'">
+    <div class="tla-hero">
+      <div class="tla-hero-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      </div>
+      <h1 class="tla-title">Track Your Application</h1>
+      <p class="tla-subtitle">
+        Enter your registered email or username to see your landlord application
+        status in real time.
+      </p>
+    </div>
+
+    <div class="tla-lookup-card">
+      <div class="form-group">
+        <label class="form-label">Email or Username</label>
+        <div class="input-wrap">
+          <span class="input-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+              />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+          </span>
+          <input
+            type="text"
+            placeholder="you@example.com or @username"
+            [(ngModel)]="lookupInput"
+            (keyup.enter)="lookup()"
+            [disabled]="lookupLoading"
+          />
+        </div>
+      </div>
+
+      <div class="msg-box msg-error" *ngIf="lookupError">
+        <span class="msg-icon">✕</span> {{ lookupError }}
+      </div>
+
+      <button
+        class="tla-btn tla-btn--primary"
+        (click)="lookup()"
+        [disabled]="lookupLoading || !lookupInput.trim()"
+      >
+        <span class="btn-spinner" *ngIf="lookupLoading"></span>
+        <svg
+          *ngIf="!lookupLoading"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        {{ lookupLoading ? "Searching..." : "Track Application" }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ STEP 2 — APPLICATION DETAIL ══ -->
+  <div
+    class="tla-panel tla-panel--full"
+    *ngIf="step === 'detail' && application"
+  >
+    <!-- Page header -->
+    <div class="tla-page-header">
+      <button class="tla-back-btn" (click)="reset()">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        Back
+      </button>
+      <div class="tla-page-meta">
+        <h1 class="tla-page-title">Application Status</h1>
+        <p class="tla-page-sub">
+          Hello,
+          <strong>{{ application.full_name || application.username }}</strong> —
+          here's what's happening with your application.
+        </p>
+      </div>
+      <button
+        class="tla-refresh-btn"
+        (click)="refresh()"
+        [disabled]="lookupLoading"
+        title="Refresh"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          [class.spinning]="lookupLoading"
+        >
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- ── STATUS HERO BANNER ── -->
+    <div [ngClass]="statusHeroClass()">
+      <div class="status-hero-icon">
+        <svg
+          *ngIf="application.approval_status === 'APPROVED'"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <svg
+          *ngIf="application.approval_status === 'PENDING'"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <svg
+          *ngIf="application.approval_status === 'REJECTED'"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+        </svg>
+        <svg
+          *ngIf="application.approval_status === 'ESCALATED'"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path
+            d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+          />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+      </div>
+      <div class="status-hero-text">
+        <div class="status-hero-label">Application Status</div>
+        <div class="status-hero-value">{{ statusLabel() }}</div>
+        <div class="status-hero-desc">{{ statusDescription() }}</div>
+      </div>
+      <div [ngClass]="statusBadgeClass()">
+        {{ application.approval_status }}
+      </div>
+    </div>
+
+    <!-- ── FIELD GRID ── -->
+    <div class="fields-section">
+      <h2 class="section-heading">Application Fields</h2>
+      <p class="section-sub" *ngIf="application?.field_status">
+        Fields highlighted in red were flagged by the admin and must be
+        corrected before re-applying.
+      </p>
+      <p class="section-sub" *ngIf="application.approval_status !== 'REJECTED'">
+        All submitted fields are shown below.
+      </p>
+
+      <div class="fields-grid">
+        <div
+          class="field-card"
+          *ngFor="let f of allFields"
+          [ngClass]="{
+            'field-card--rejected': isRejectedField(f.key),
+            'field-card--pending': isPendingField(f.key),
+            'field-card--ok': isAcceptedField(f.key),
+          }"
+        >
+          <div class="field-card-top">
+            <span
+              class="field-icon"
+              [ngClass]="{
+                'field-icon--rejected': isRejectedField(f.key),
+                'field-icon--pending': isPendingField(f.key),
+                'field-icon--ok': isAcceptedField(f.key),
+              }"
+            >
+              <!-- ✅ ACCEPTED -->
+              <svg
+                *ngIf="isAcceptedField(f.key)"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+
+              <!-- ❌ REJECTED -->
+              <svg
+                *ngIf="isRejectedField(f.key)"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+
+              <!-- ⏳ PENDING -->
+              <svg
+                *ngIf="isPendingField(f.key)"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+
+            <span class="field-name">{{ f.label }}</span>
+
+            <!-- 🔥 STATUS CHIP -->
+            <span
+              class="field-status-chip"
+              [ngClass]="{
+                'chip--rejected': isRejectedField(f.key),
+                'chip--ok': isAcceptedField(f.key),
+                'chip--pending': isPendingField(f.key),
+              }"
+            >
+              {{
+                isRejectedField(f.key)
+                  ? "Needs Correction"
+                  : isAcceptedField(f.key)
+                    ? "Accepted"
+                    : "Pending"
+              }}
+            </span>
+          </div>
+
+          <div class="field-value">
+            {{ getFieldValue(f.key) || "—" }}
+          </div>
+
+          <!-- REJECT MESSAGE -->
+          <div class="field-rejection-note" *ngIf="isRejectedField(f.key)">
+            This field was flagged. Please correct it.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REJECTION REASON BANNER ── -->
+    <div
+      class="reason-banner reason-banner--danger"
+      *ngIf="
+        application.approval_status === 'REJECTED' &&
+        application.rejected_reason
+      "
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+      </svg>
+      <div>
+        <strong>Rejection Reason from Admin</strong>
+        <p>{{ application.rejected_reason }}</p>
+        <div class="re-apply-deadline" *ngIf="application.reapply_deadline">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          Re-apply deadline:
+          <strong>{{ formatDate(application.reapply_deadline) }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ACTION MESSAGES ── -->
+    <div
+      class="msg-box msg-success"
+      *ngIf="actionMsg && actionMsgType === 'success'"
+    >
+      <span class="msg-icon">✓</span> {{ actionMsg }}
+    </div>
+    <div
+      class="msg-box msg-error"
+      *ngIf="actionMsg && actionMsgType === 'error'"
+    >
+      <span class="msg-icon">✕</span> {{ actionMsg }}
+    </div>
+    <div
+      class="msg-box msg-success"
+      *ngIf="escalateMsg && escalateMsgType === 'success'"
+    >
+      <span class="msg-icon">✓</span> {{ escalateMsg }}
+    </div>
+    <div
+      class="msg-box msg-error"
+      *ngIf="escalateMsg && escalateMsgType === 'error'"
+    >
+      <span class="msg-icon">✕</span> {{ escalateMsg }}
+    </div>
+    <div
+      class="msg-box msg-success"
+      *ngIf="withdrawMsg && withdrawMsgType === 'success'"
+    >
+      <span class="msg-icon">✓</span> {{ withdrawMsg }}
+    </div>
+    <div
+      class="msg-box msg-error"
+      *ngIf="withdrawMsg && withdrawMsgType === 'error'"
+    >
+      <span class="msg-icon">✕</span> {{ withdrawMsg }}
+    </div>
+
+    <!-- ── ACTIONS ROW ── -->
+    <div
+      class="tla-actions-row"
+      *ngIf="!showReApplyScreen && !showEscalatePanel && !showWithdrawConfirm"
+    >
+      <!-- LOGIN (only if approved) -->
+      <button
+        class="tla-btn tla-btn--primary"
+        *ngIf="application.approval_status === 'APPROVED'"
+        (click)="goToLogin()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+          <polyline points="10 17 15 12 10 7" />
+          <line x1="15" y1="12" x2="3" y2="12" />
+        </svg>
+        You Can Now Login
+      </button>
+
+      <!-- RE-APPLY (only if rejected) -->
+      <button
+        class="tla-btn tla-btn--primary"
+        *ngIf="application.approval_status === 'REJECTED'"
+        (click)="openReApply()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="23 4 23 10 17 10" />
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+        </svg>
+        Re-Apply Now
+      </button>
+
+      <!-- ESCALATE (pending or escalated) -->
+      <button
+        class="tla-btn tla-btn--warn"
+        *ngIf="
+          application.approval_status === 'PENDING' ||
+          application.approval_status === 'ESCALATED'
+        "
+        (click)="openEscalate()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+          />
+          <line x1="12" y1="9" x2="12" y2="13" />
+        </svg>
+        Escalate to Super Admin
+      </button>
+
+      <!-- WITHDRAW (pending, escalated, or rejected) -->
+      <button
+        class="tla-btn tla-btn--danger"
+        *ngIf="
+          application.approval_status === 'PENDING' ||
+          application.approval_status === 'ESCALATED' ||
+          application.approval_status === 'REJECTED'
+        "
+        (click)="showWithdrawConfirm = true; withdrawMsg = ''"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <path d="M10 11v6" />
+          <path d="M14 11v6" />
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+        </svg>
+        Withdraw Application
+      </button>
+    </div>
+
+    <!-- ══ RE-APPLY SCREEN ══ -->
+    <div class="reapply-screen" *ngIf="showReApplyScreen">
+      <div class="reapply-header">
+        <div class="reapply-header-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="reapply-title">Correct &amp; Re-Apply</h2>
+          <p class="reapply-sub">
+            Only the flagged fields are shown below. Fill them accurately and
+            submit.
+          </p>
+        </div>
+        <button class="tla-close-btn" (click)="closeReApply()">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="reapply-grid">
+        <div class="form-group" *ngFor="let f of rejectedFieldDefs">
+          <label class="form-label"
+            >{{ f.label }} <span class="required">*</span></label
+          >
+          <div
+            class="input-wrap"
+            [class.input-wrap--error]="reApplyFieldErrors[f.key]"
+          >
+            <span class="input-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path
+                  d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"
+                />
+                <path
+                  d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"
+                />
+              </svg>
+            </span>
+            <!-- Aadhaar -->
+            <input
+              *ngIf="f.key === 'aadhar_number'"
+              type="text"
+              [placeholder]="fieldPlaceholder(f.key)"
+              [(ngModel)]="reApplyForm[f.key]"
+              (input)="onAadharInput($event)"
+              maxlength="12"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              [class.input--error]="reApplyFieldErrors[f.key]"
+            />
+
+            <!-- PAN -->
+            <input
+              *ngIf="f.key === 'pan_number'"
+              type="text"
+              [placeholder]="fieldPlaceholder(f.key)"
+              [(ngModel)]="reApplyForm[f.key]"
+              (ngModelChange)="onPanChange($event)"
+              maxlength="10"
+              [class.input--error]="reApplyFieldErrors[f.key]"
+            />
+
+            <!-- DEFAULT -->
+            <input
+              *ngIf="f.key !== 'aadhar_number' && f.key !== 'pan_number'"
+              type="text"
+              [placeholder]="fieldPlaceholder(f.key)"
+              [(ngModel)]="reApplyForm[f.key]"
+              (ngModelChange)="onFieldChange(f.key)"
+              [class.input--error]="reApplyFieldErrors[f.key]"
+            />
+          </div>
+          <!-- Per-field error message -->
+          <div class="field-inline-error" *ngIf="reApplyFieldErrors[f.key]">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            {{ reApplyFieldErrors[f.key] }}
+          </div>
+        </div>
+      </div>
+
+      <div class="msg-box msg-error" *ngIf="reApplyError">
+        <span class="msg-icon">✕</span> {{ reApplyError }}
+      </div>
+      <div class="msg-box msg-success" *ngIf="reApplySuccess">
+        <span class="msg-icon">✓</span> {{ reApplySuccess }}
+      </div>
+
+      <div class="reapply-actions">
+        <button
+          class="tla-btn tla-btn--ghost"
+          (click)="closeReApply()"
+          [disabled]="reApplyLoading"
+        >
+          Cancel
+        </button>
+        <button
+          class="tla-btn tla-btn--primary"
+          (click)="submitReApply()"
+          [disabled]="!isReApplyFormValid() || reApplyLoading"
+        >
+          <span class="btn-spinner" *ngIf="reApplyLoading"></span>
+          <svg
+            *ngIf="!reApplyLoading"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+          {{ reApplyLoading ? "Submitting..." : "Re-Apply Again" }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ ESCALATE PANEL ══ -->
+    <div class="escalate-panel" *ngIf="showEscalatePanel">
+      <div class="escalate-panel-header">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <path
+            d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+          />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        Escalate to Super Admin
+        <button
+          class="tla-close-btn"
+          style="margin-left: auto"
+          (click)="closeEscalate()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <p class="escalate-info">
+        If your application has been pending without any admin action for more
+        than <strong>5 days</strong>, you can escalate it directly to the Super
+        Admin for faster review.
+      </p>
+      <div class="form-group">
+        <label class="form-label"
+          >Reason for Escalation <span class="required">*</span></label
+        >
+        <textarea
+          class="reject-textarea"
+          rows="3"
+          placeholder="Describe why you are escalating (e.g. no response for 7 days)..."
+          [(ngModel)]="escalateReason"
+        ></textarea>
+      </div>
+      <div
+        class="msg-box msg-error"
+        *ngIf="escalateMsg && escalateMsgType === 'error'"
+      >
+        <span class="msg-icon">✕</span> {{ escalateMsg }}
+      </div>
+      <div class="reapply-actions">
+        <button
+          class="tla-btn tla-btn--ghost"
+          (click)="closeEscalate()"
+          [disabled]="escalateLoading"
+        >
+          Cancel
+        </button>
+        <button
+          class="tla-btn tla-btn--warn"
+          (click)="submitEscalate()"
+          [disabled]="!escalateReason.trim() || escalateLoading"
+        >
+          <span
+            class="btn-spinner btn-spinner--warn"
+            *ngIf="escalateLoading"
+          ></span>
+          <svg
+            *ngIf="!escalateLoading"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+            />
+          </svg>
+          {{ escalateLoading ? "Escalating..." : "Submit Escalation" }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ══ WITHDRAW CONFIRM ══ -->
+    <div
+      class="inline-confirm inline-confirm--danger"
+      *ngIf="showWithdrawConfirm"
+    >
+      <div class="inline-confirm-header">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        </svg>
+        <div>
+          <strong>Withdraw Application</strong>
+          <p>
+            Are you sure you want to withdraw your landlord application? This
+            action cannot be undone. You will need to register again from
+            scratch.
+          </p>
+        </div>
+      </div>
+      <div
+        class="msg-box msg-error"
+        *ngIf="withdrawMsg && withdrawMsgType === 'error'"
+      >
+        <span class="msg-icon">✕</span> {{ withdrawMsg }}
+      </div>
+      <div class="inline-confirm-actions">
+        <button
+          class="tla-btn tla-btn--ghost"
+          (click)="showWithdrawConfirm = false"
+          [disabled]="withdrawLoading"
+        >
+          Cancel
+        </button>
+        <button
+          class="tla-btn tla-btn--danger"
+          (click)="confirmWithdraw()"
+          [disabled]="withdrawLoading"
+        >
+          <span
+            class="btn-spinner btn-spinner--light"
+            *ngIf="withdrawLoading"
+          ></span>
+          {{ withdrawLoading ? "Withdrawing..." : "Yes, Withdraw" }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

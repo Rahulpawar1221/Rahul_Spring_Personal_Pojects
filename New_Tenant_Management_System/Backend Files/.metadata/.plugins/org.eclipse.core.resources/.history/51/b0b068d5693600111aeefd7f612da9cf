@@ -1,0 +1,18 @@
+package com.example.new_tenant_management_system.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.example.new_tenant_management_system.Entity.bill_entity;
+import com.example.new_tenant_management_system.Entity.tenant_entity;
+
+@Repository
+public interface bill_repository extends JpaRepository<bill_entity, Long> {
+
+    List<bill_entity> findByTenant(tenant_entity tenant);
+
+    Optional<bill_entity> findByTenantAndBillingMonth(tenant_entity tenant, String billingMonth);
+}

@@ -1,0 +1,21 @@
+package com.example.new_tenant_management_system.Dto;
+
+import com.example.new_tenant_management_system.Enums.TenantType;
+
+import lombok.Data;
+
+@Data
+public class activate_tenant_billing_dto {
+
+    private Long tenant_id;
+
+    private TenantType tenant_type;
+
+    private Double rent_amount;
+
+    private Double maintenance_amount;
+
+    private Double electricity_rate;
+
+    private Double deposit_amount;
+}

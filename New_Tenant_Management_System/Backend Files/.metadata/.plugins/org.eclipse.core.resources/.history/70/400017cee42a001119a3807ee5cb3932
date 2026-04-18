@@ -1,0 +1,45 @@
+package com.example.new_tenant_management_system.Dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.example.new_tenant_management_system.Entity.LandlordApprovalStatus;
+import com.example.new_tenant_management_system.Entity.landlord_entity;
+
+import lombok.Data;
+
+@Data
+public class landlord_track_application_dto {
+
+    private String username;
+    private String full_name;
+    private String phone_number;
+    private LandlordApprovalStatus approval_status;
+    private String rejected_reason;
+    private List<String> rejected_fields;
+    private LocalDateTime approved_at;
+    private LocalDateTime rejected_at;
+    private String reapply_deadline;
+
+    public landlord_track_application_dto(landlord_entity landlord) {
+        this.username = landlord.getUsername();
+        this.full_name = landlord.getFull_name();
+        this.phone_number = landlord.getPhone_number();
+        this.approval_status = landlord.getApproval_status();
+        this.rejected_reason = landlord.getRejected_reason();
+        this.approved_at = landlord.getApproved_at();
+        this.rejected_at = landlord.getRejected_at();
+
+        // Parse comma separated rejected_fields string into List
+        if (landlord.getRejected_fields() != null && !landlord.getRejected_fields().isBlank()) {
+            this.rejected_fields = List.of(landlord.getRejected_fields().split(","));
+        } else {
+            this.rejected_fields = List.of();
+        }
+
+        // Calculate re-apply deadline — 3 days from rejected_at
+        if (landlord.getRejected_at() != null) {
+            this.reapply_deadline = landlord.getRejected_at().plusDays(3).toString();
+        }
+    }
+}

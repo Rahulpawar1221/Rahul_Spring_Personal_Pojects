@@ -1,0 +1,5 @@
+package com.example.new_tenant_management_system.Repository;
+
+public class bill_item_repository {
+
+}

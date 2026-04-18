@@ -1,0 +1,245 @@
+<div class="tms-landing">
+
+  <div class="bg-layer">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- ══════════ NAVBAR ══════════ -->
+  <nav class="navbar" [class.scrolled]="scrolled">
+    <a class="nav-brand" routerLink="/">
+      <span class="brand-hex">⬡</span>
+      <span class="brand-text">TMS</span>
+    </a>
+
+    <ul class="nav-links" [class.open]="menuOpen">
+      <li><a href="#features" (click)="closeMenu()">Features</a></li>
+      <li><a href="#how-it-works" (click)="closeMenu()">How It Works</a></li>
+
+      <!-- ── KEY FIX: mouseenter on trigger, mouseenter+mouseleave on PANEL too ── -->
+      <li class="nav-dropdown-parent">
+        <a class="nav-dropdown-trigger"
+           [class.active]="dropdownOpen"
+           (mouseenter)="openDropdown()"
+           (mouseleave)="scheduleClose()">
+          Other Services
+          <svg class="dropdown-chevron" [class.rotated]="dropdownOpen"
+               viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </a>
+
+        <div class="nav-dropdown" [class.visible]="dropdownOpen"
+             (mouseenter)="cancelClose()"
+             (mouseleave)="scheduleClose()">
+          <div class="dropdown-inner">
+
+            <a class="dropdown-item" (click)="goToLandlordServices()">
+              <div class="dropdown-item-icon dropdown-icon--teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+              </div>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-label">Landlord Services</span>
+                <span class="dropdown-item-desc">Register, track & manage properties</span>
+              </div>
+              <svg class="dropdown-item-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </a>
+
+            <a class="dropdown-item dropdown-item--muted">
+              <div class="dropdown-item-icon dropdown-icon--purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+              <div class="dropdown-item-text">
+                <span class="dropdown-item-label">
+                  Tenant Services
+                  <span class="coming-soon-chip">Soon</span>
+                </span>
+                <span class="dropdown-item-desc">Lease, payments & maintenance</span>
+              </div>
+            </a>
+
+          </div>
+        </div>
+      </li>
+
+      <li class="mobile-only">
+        <a (click)="goToLandlordServices(); closeMenu()">↳ Landlord Services</a>
+      </li>
+
+      <li><a routerLink="/about" (click)="closeMenu()">About Us</a></li>
+      <li><a routerLink="/support" (click)="closeMenu()">Support</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button class="btn-login" (click)="goToLogin()">Login</button>
+      <button class="btn-register" (click)="goToRegister()">Get Started Free</button>
+    </div>
+
+    <button class="hamburger" (click)="menuOpen = !menuOpen" [class.active]="menuOpen">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+
+  <!-- ══════════ HERO ══════════ -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      Trusted by 500+ Landlords & Tenants
+    </div>
+    <h1 class="hero-title">
+      Property Management,<br/>
+      <span class="gradient-text">Simplified.</span>
+    </h1>
+    <p class="hero-sub">
+      Say goodbye to spreadsheets, phone tag, and paper trails.
+      TMS brings landlords, tenants, and admins onto one intelligent
+      platform — so every lease, payment, and request runs smoothly.
+    </p>
+    <div class="hero-ctas">
+      <button class="cta-primary" (click)="goToRegister()">
+        Get Started Free
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <button class="cta-ghost" (click)="scrollTo('how-it-works')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        See How It Works
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-num">500<span class="stat-plus">+</span></span><span class="stat-label">Properties Managed</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num">2k<span class="stat-plus">+</span></span><span class="stat-label">Active Tenants</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-num">98<span class="stat-plus">%</span></span><span class="stat-label">Satisfaction Rate</span></div>
+    </div>
+    <div class="hero-visual">
+      <div class="mock-card">
+        <div class="mock-header">
+          <div class="mock-dot red"></div><div class="mock-dot yellow"></div><div class="mock-dot green"></div>
+          <span class="mock-title">TMS Dashboard</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-row"><div class="mock-avatar"></div><div class="mock-lines"><div class="mock-line w70"></div><div class="mock-line w45"></div></div><div class="mock-badge green-badge">Active</div></div>
+          <div class="mock-row"><div class="mock-avatar blue"></div><div class="mock-lines"><div class="mock-line w60"></div><div class="mock-line w40"></div></div><div class="mock-badge yellow-badge">Pending</div></div>
+          <div class="mock-row"><div class="mock-avatar purple"></div><div class="mock-lines"><div class="mock-line w75"></div><div class="mock-line w50"></div></div><div class="mock-badge green-badge">Paid</div></div>
+          <div class="mock-chart">
+            <div class="mock-bar" style="height:40%"></div><div class="mock-bar" style="height:65%"></div>
+            <div class="mock-bar" style="height:50%"></div><div class="mock-bar active-bar" style="height:85%"></div>
+            <div class="mock-bar" style="height:60%"></div><div class="mock-bar" style="height:45%"></div><div class="mock-bar" style="height:70%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="float-pill pill-1"><span class="pill-icon">✓</span> Rent collected automatically</div>
+      <div class="float-pill pill-2"><span class="pill-icon">🔔</span> Lease expiry in 7 days</div>
+      <div class="float-pill pill-3"><span class="pill-icon">⬡</span> New tenant approved</div>
+    </div>
+  </section>
+
+  <!-- ══════════ PROBLEM vs SOLUTION ══════════ -->
+  <section class="problem-section">
+    <div class="problem-inner">
+      <div class="problem-side old">
+        <h3 class="problem-label">❌ The Old Way</h3>
+        <ul>
+          <li>Scattered Excel sheets &amp; paper leases</li>
+          <li>Chasing rent via calls &amp; messages</li>
+          <li>No visibility on maintenance requests</li>
+          <li>Manual approvals taking days</li>
+          <li>Lost documents &amp; missed deadlines</li>
+        </ul>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="problem-side new">
+        <h3 class="problem-label">✅ The TMS Way</h3>
+        <ul>
+          <li>Centralised digital lease management</li>
+          <li>Automated rent tracking &amp; reminders</li>
+          <li>Real-time maintenance request board</li>
+          <li>Instant admin &amp; super-admin approvals</li>
+          <li>Secure cloud document storage</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ FEATURES ══════════ -->
+  <section class="features-section" id="features">
+    <div class="section-tag">Features</div>
+    <h2 class="section-title">Everything you need,<br/><span class="gradient-text">nothing you don't.</span></h2>
+    <p class="section-sub">Built for landlords, tenants, and administrators — one platform, four powerful roles.</p>
+    <div class="features-grid">
+      <div class="feat-card"><div class="feat-icon teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div><h4>Smart Property Management</h4><p>Landlords can list, manage, and monitor all their properties from a single intuitive dashboard.</p></div>
+      <div class="feat-card"><div class="feat-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><h4>Automated Rent Collection</h4><p>Track payment status, send automated reminders, and get notified the moment rent is received.</p></div>
+      <div class="feat-card"><div class="feat-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div><h4>Digital Lease Management</h4><p>Create, sign, and store leases digitally. Get alerts before renewals and never miss an expiry date.</p></div>
+      <div class="feat-card"><div class="feat-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h4>Maintenance Request Board</h4><p>Tenants submit issues instantly. Landlords track and resolve requests in real-time with full history.</p></div>
+      <div class="feat-card"><div class="feat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h4>Role-Based Access Control</h4><p>Super Admins, Admins, Landlords and Tenants each get a tailored experience with the right permissions.</p></div>
+      <div class="feat-card"><div class="feat-icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h4>Secure &amp; Verified Onboarding</h4><p>Email OTP verification, JWT-secured sessions, and admin-approval for landlords keeps the platform safe.</p></div>
+    </div>
+  </section>
+
+  <!-- ══════════ HOW IT WORKS ══════════ -->
+  <section class="how-section" id="how-it-works">
+    <div class="section-tag">How It Works</div>
+    <h2 class="section-title">Up and running<br/><span class="gradient-text">in minutes.</span></h2>
+    <div class="steps-row">
+      <div class="step"><div class="step-num">01</div><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><h4>Register &amp; Verify</h4><p>Sign up with your email, verify via OTP, and you're in. Landlords get a quick admin approval.</p></div>
+      <div class="step-arrow">→</div>
+      <div class="step"><div class="step-num">02</div><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div><h4>Set Up Your Space</h4><p>Landlords add properties. Tenants browse and apply. Everything connects automatically.</p></div>
+      <div class="step-arrow">→</div>
+      <div class="step"><div class="step-num">03</div><div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><h4>Manage Everything</h4><p>Track rent, leases, requests and communications — all from your personalised dashboard.</p></div>
+    </div>
+  </section>
+
+  <!-- ══════════ TESTIMONIALS ══════════ -->
+  <section class="testimonials-section">
+    <div class="section-tag">Testimonials</div>
+    <h2 class="section-title">People love <span class="gradient-text">TMS.</span></h2>
+    <div class="testimonials-grid">
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><p>"Managing 12 properties used to give me anxiety. Now I check everything in one place before my morning coffee."</p><div class="testi-author"><div class="testi-avatar av1"></div><div><strong>Rajesh M.</strong><span>Landlord · Mumbai</span></div></div></div>
+      <div class="testi-card featured-testi"><div class="testi-stars">★★★★★</div><p>"I raised a maintenance request at 11pm and had confirmation by morning. Never experienced anything like this before."</p><div class="testi-author"><div class="testi-avatar av2"></div><div><strong>Priya S.</strong><span>Tenant · Pune</span></div></div></div>
+      <div class="testi-card"><div class="testi-stars">★★★★★</div><p>"The approval workflow for new landlords is seamless. Our admin team spends half the time on onboarding now."</p><div class="testi-author"><div class="testi-avatar av3"></div><div><strong>Ankit V.</strong><span>Admin · Delhi</span></div></div></div>
+    </div>
+  </section>
+
+  <!-- ══════════ CTA BANNER ══════════ -->
+  <section class="cta-section">
+    <div class="cta-inner">
+      <div class="cta-glow"></div>
+      <h2>Ready to modernise your<br/><span class="gradient-text">property management?</span></h2>
+      <p>Join hundreds of landlords and tenants already using TMS. It's free to get started.</p>
+      <div class="cta-btns">
+        <button class="cta-primary" (click)="goToRegister()">Create Free Account<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+        <button class="cta-ghost" (click)="goToLogin()">Already have an account?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ FOOTER ══════════ -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-hex">⬡</span><span class="brand-text">TMS</span>
+        <p>Tenant Management System — making property management human again.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col"><h5>Product</h5><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a (click)="goToLandlordServices()" style="cursor:pointer">Landlord Services</a></div>
+        <div class="footer-col"><h5>Company</h5><a routerLink="/about">About Us</a><a routerLink="/support">Support</a></div>
+        <div class="footer-col"><h5>Account</h5><a (click)="goToLogin()" style="cursor:pointer">Login</a><a (click)="goToRegister()" style="cursor:pointer">Register as Tenant</a></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2025 Tenant Management System. All rights reserved.</span></div>
+  </footer>
+
+</div>

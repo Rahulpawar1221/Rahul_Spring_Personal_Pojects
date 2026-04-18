@@ -1,0 +1,1199 @@
+<div class="tms-auth-wrapper">
+  <!-- ░░ Animated background ░░ -->
+  <div class="bg-layer">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- ░░ Brand mark ░░ -->
+  <a routerLink="/" class="brand-mark">
+    <span class="brand-icon">⬡</span>
+    <span class="brand-name">TMS</span>
+  </a>
+
+  <!-- ░░ Auth Card ░░ -->
+  <div class="auth-card" [class.animating]="animating">
+    <!-- ════════════════════════════════════════════
+         SCREEN: LOGIN
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'LOGIN'">
+      <!-- ── Landlord Pending Approval Card ── -->
+      <div class="pending-card" *ngIf="landlordPending">
+        <div class="pending-icon-wrap">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <h2 class="pending-title">Application Under Review</h2>
+        <p class="pending-body">
+          Your landlord application has been submitted and is currently being
+          reviewed by our admin team. This usually takes
+          <strong>24–48 hours</strong>.
+        </p>
+        <p class="pending-body">
+          You will receive an email notification once a decision has been made.
+          You can check your current status anytime using the button below.
+        </p>
+        <div class="pending-steps">
+          <div class="ps-item ps-done">
+            <span class="ps-dot"></span>
+            <span>Application submitted</span>
+          </div>
+          <div class="ps-item ps-active">
+            <span class="ps-dot ps-dot--pulse"></span>
+            <span>Admin review in progress</span>
+          </div>
+          <div class="ps-item ps-future">
+            <span class="ps-dot ps-dot--empty"></span>
+            <span>Decision &amp; email notification</span>
+          </div>
+        </div>
+        <button
+          class="btn-primary"
+          (click)="router.navigate(['/landlord/track-application'])"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            style="width: 17px; height: 17px"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          Track My Application
+        </button>
+        <div class="link-row">
+          <button class="link-btn" (click)="landlordPending = false">
+            ← Back to Login
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Normal Login Form ── -->
+      <ng-container *ngIf="!landlordPending">
+        <div class="screen-header">
+          <div class="screen-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+          </div>
+          <h1 class="screen-title">Welcome Back</h1>
+          <p class="screen-sub">Sign in to your TMS account</p>
+        </div>
+
+        <div class="form-group">
+          <label>Username or Email</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+              </svg>
+            </span>
+            <input
+              type="text"
+              placeholder="Enter username or email"
+              [(ngModel)]="loginUsername"
+              (keyup.enter)="onLogin()"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <input
+              [type]="showLoginPassword ? 'text' : 'password'"
+              placeholder="Enter password"
+              [(ngModel)]="loginPassword"
+              (keyup.enter)="onLogin()"
+            />
+            <button
+              class="eye-btn"
+              type="button"
+              (click)="showLoginPassword = !showLoginPassword"
+            >
+              <svg
+                *ngIf="!showLoginPassword"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg
+                *ngIf="showLoginPassword"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              >
+                <path
+                  d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+                />
+                <path
+                  d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+                />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+          <span class="msg-icon">
+            {{
+              messageType === "success"
+                ? "✓"
+                : messageType === "error"
+                  ? "✕"
+                  : "ℹ"
+            }}
+          </span>
+          {{ message }}
+        </div>
+
+        <button class="btn-primary" (click)="onLogin()" [disabled]="isLoading">
+          <span class="btn-spinner" *ngIf="isLoading"></span>
+          <span *ngIf="!isLoading">Sign In</span>
+          <span *ngIf="isLoading">Signing in...</span>
+        </button>
+
+        <div class="link-row">
+          <button class="link-btn" (click)="switchScreen('FORGOT_CHOICE')">
+            Forgot credentials?
+          </button>
+        </div>
+
+        <div class="divider"><span>New to TMS?</span></div>
+        <button class="btn-secondary" (click)="switchScreen('SEND_OTP')">
+          Register as Tenant
+        </button>
+      </ng-container>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: SEND OTP (Step 1 of Registration)
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'SEND_OTP'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path
+              d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+            />
+            <polyline points="22,6 12,13 2,6" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Create Account</h1>
+        <p class="screen-sub">
+          Enter your email to get started — we'll send you a verification OTP
+        </p>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="reg-steps">
+        <div class="reg-step reg-step--active">
+          <div class="reg-step-circle">1</div>
+          <span class="reg-step-label">Verify Email</span>
+        </div>
+        <div class="reg-step-line"></div>
+        <div class="reg-step">
+          <div class="reg-step-circle">2</div>
+          <span class="reg-step-label">Enter OTP</span>
+        </div>
+        <div class="reg-step-line"></div>
+        <div class="reg-step">
+          <div class="reg-step-circle">3</div>
+          <span class="reg-step-label">Set Credentials</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+              />
+              <polyline points="22,6 12,13 2,6" /></svg
+          ></span>
+          <input
+            type="email"
+            placeholder="Enter your email address"
+            [(ngModel)]="sendOtpEmail"
+            (keyup.enter)="onSendOtp()"
+          />
+        </div>
+      </div>
+
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : messageType === "error" ? "✕" : "ℹ"
+        }}</span>
+        {{ message }}
+      </div>
+
+      <button
+        class="btn-primary"
+        (click)="onSendOtp()"
+        [disabled]="sendOtpLoading"
+      >
+        <span class="btn-spinner" *ngIf="sendOtpLoading"></span>
+        <span *ngIf="!sendOtpLoading">Send OTP to Verify →</span>
+        <span *ngIf="sendOtpLoading">Sending OTP...</span>
+      </button>
+
+      <div class="divider"><span>Already have an account?</span></div>
+      <button class="btn-secondary" (click)="switchScreen('LOGIN')">
+        Sign In Instead
+      </button>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: VERIFY OTP (Step 2 of Registration)
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'VERIFY_OTP'">
+      <div class="screen-header">
+        <div class="screen-icon otp-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path
+              d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+            />
+            <polyline points="22,6 12,13 2,6" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Verify Your Email</h1>
+        <p class="screen-sub">
+          We sent a 6-digit OTP to <strong>{{ pendingEmail }}</strong>
+        </p>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="reg-steps">
+        <div class="reg-step reg-step--done">
+          <div class="reg-step-circle">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              width="12"
+              height="12"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <span class="reg-step-label">Verify Email</span>
+        </div>
+        <div class="reg-step-line reg-step-line--done"></div>
+        <div class="reg-step reg-step--active">
+          <div class="reg-step-circle">2</div>
+          <span class="reg-step-label">Enter OTP</span>
+        </div>
+        <div class="reg-step-line"></div>
+        <div class="reg-step">
+          <div class="reg-step-circle">3</div>
+          <span class="reg-step-label">Set Credentials</span>
+        </div>
+      </div>
+
+      <!-- OTP Ring Timer -->
+      <div class="otp-timer-wrap">
+        <svg class="timer-ring" viewBox="0 0 80 80">
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            stroke="rgba(255,255,255,0.06)"
+            stroke-width="6"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            [attr.stroke]="
+              otpTimerSeconds > 60
+                ? '#00d4aa'
+                : otpTimerSeconds > 30
+                  ? '#f59e0b'
+                  : '#ef4444'
+            "
+            stroke-width="6"
+            stroke-linecap="round"
+            [style.stroke-dasharray]="213.6"
+            [style.stroke-dashoffset]="213.6 - (getOtpProgress() / 100) * 213.6"
+            transform="rotate(-90 40 40)"
+          />
+        </svg>
+        <div
+          class="timer-text"
+          [class.timer-warn]="otpTimerSeconds <= 60"
+          [class.timer-danger]="otpTimerSeconds <= 30"
+        >
+          {{ otpTimerDisplay }}
+        </div>
+      </div>
+
+      <p class="otp-hint" *ngIf="!otpExpired && !resendLimitReached">
+        Enter the OTP before it expires
+      </p>
+      <p
+        class="otp-hint expired-hint"
+        *ngIf="otpExpired && !resendLimitReached"
+      >
+        OTP expired — please resend below
+      </p>
+      <p class="otp-hint expired-hint" *ngIf="resendLimitReached">
+        Max OTP attempts reached. Please try again in 24 hours.
+      </p>
+
+      <!-- OTP Boxes -->
+      <div class="otp-boxes" (paste)="onOtpPaste($event, 'otp')">
+        <input
+          *ngFor="let d of otpDigits; let i = index"
+          [id]="'otp-' + i"
+          class="otp-box"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="1"
+          (input)="onOtpInput($event, i, otpDigits, 'otp')"
+          (keydown)="onOtpKeydown($event, i, 'otp')"
+          (focus)="onOtpFocus($event)"
+          [disabled]="otpExpired || isLoading"
+        />
+      </div>
+
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : messageType === "info" ? "ℹ" : "✕"
+        }}</span>
+        {{ message }}
+      </div>
+
+      <button
+        class="btn-primary"
+        (click)="onVerifyOtp()"
+        [disabled]="isLoading || otpExpired"
+      >
+        <span class="btn-spinner" *ngIf="isLoading"></span>
+        <span *ngIf="!isLoading">Verify OTP</span>
+        <span *ngIf="isLoading">Verifying...</span>
+      </button>
+
+      <!-- Resend OTP area -->
+      <div class="resend-area">
+        <!-- Timer still running -->
+        <button
+          class="link-btn link-btn-locked"
+          *ngIf="!otpExpired && !resendLimitReached"
+          disabled
+        >
+          🔒 Resend OTP available after {{ otpTimerDisplay }}
+        </button>
+
+        <!-- OTP expired, limit not reached -->
+        <button
+          class="btn-resend-cta"
+          *ngIf="otpExpired && !resendLimitReached"
+          (click)="onResendOtp()"
+          [disabled]="resendLoading"
+        >
+          <span *ngIf="!resendLoading">↺ Resend OTP</span>
+          <span *ngIf="resendLoading" class="btn-inner-loading"
+            ><span class="btn-spinner-sm"></span> Resending...</span
+          >
+        </button>
+
+        <!-- Limit reached -->
+        <span class="resend-blocked" *ngIf="resendLimitReached">
+          ⚠ Resend limit reached — try again in 24 hours
+        </span>
+      </div>
+
+      <div class="link-row">
+        <button class="link-btn" (click)="switchScreen('SEND_OTP')">
+          ← Change Email
+        </button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: COMPLETE REGISTRATION (Step 3)
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'COMPLETE_REGISTRATION'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+            <line x1="19" y1="8" x2="19" y2="14" />
+            <line x1="22" y1="11" x2="16" y2="11" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Set Your Credentials</h1>
+        <p class="screen-sub">
+          Almost done! Choose a username and password for
+          <strong>{{ pendingEmail }}</strong>
+        </p>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="reg-steps">
+        <div class="reg-step reg-step--done">
+          <div class="reg-step-circle">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              width="12"
+              height="12"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <span class="reg-step-label">Verify Email</span>
+        </div>
+        <div class="reg-step-line reg-step-line--done"></div>
+        <div class="reg-step reg-step--done">
+          <div class="reg-step-circle">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              width="12"
+              height="12"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <span class="reg-step-label">Enter OTP</span>
+        </div>
+        <div class="reg-step-line reg-step-line--done"></div>
+        <div class="reg-step reg-step--active">
+          <div class="reg-step-circle">3</div>
+          <span class="reg-step-label">Set Credentials</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg
+          ></span>
+          <input
+            type="text"
+            placeholder="Choose a username (min. 6 chars)"
+            [(ngModel)]="regUsername"
+            [disabled]="regLoading"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+          ></span>
+          <input
+            [type]="showRegPassword ? 'text' : 'password'"
+            placeholder="Min. 6 characters"
+            [(ngModel)]="regPassword"
+            [disabled]="regLoading"
+          />
+          <button
+            class="eye-btn"
+            type="button"
+            (click)="showRegPassword = !showRegPassword"
+          >
+            <svg
+              *ngIf="!showRegPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg
+              *ngIf="showRegPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+              />
+              <path
+                d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+              />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+          ></span>
+          <input
+            [type]="showRegConfirmPassword ? 'text' : 'password'"
+            placeholder="Re-enter password"
+            [(ngModel)]="regConfirmPassword"
+            [disabled]="regLoading"
+            (keyup.enter)="onCompleteRegistration()"
+          />
+          <button
+            class="eye-btn"
+            type="button"
+            (click)="showRegConfirmPassword = !showRegConfirmPassword"
+          >
+            <svg
+              *ngIf="!showRegConfirmPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg
+              *ngIf="showRegConfirmPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+              />
+              <path
+                d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+              />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : messageType === "error" ? "✕" : "ℹ"
+        }}</span>
+        {{ message }}
+      </div>
+
+      <button
+        class="btn-primary"
+        (click)="onCompleteRegistration()"
+        [disabled]="!regValid || regLoading"
+      >
+        <span class="btn-spinner" *ngIf="regLoading"></span>
+        <span *ngIf="!regLoading">Register as Tenant →</span>
+        <span *ngIf="regLoading">Completing Registration...</span>
+      </button>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: FORGOT CHOICE
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'FORGOT_CHOICE'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Forgot Credentials?</h1>
+        <p class="screen-sub">What would you like to recover?</p>
+      </div>
+      <div class="choice-cards">
+        <button class="choice-card" (click)="switchScreen('FORGOT_USERNAME')">
+          <div class="choice-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+            </svg>
+          </div>
+          <div class="choice-info">
+            <span class="choice-label">Forgot Username</span
+            ><span class="choice-desc"
+              >We'll send your username to your email</span
+            >
+          </div>
+          <svg
+            class="choice-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+        <button class="choice-card" (click)="switchScreen('FORGOT_PASSWORD')">
+          <div class="choice-icon">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <div class="choice-info">
+            <span class="choice-label">Forgot Password</span
+            ><span class="choice-desc">Reset via OTP sent to your email</span>
+          </div>
+          <svg
+            class="choice-arrow"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </div>
+      <div class="link-row" style="margin-top: 1.5rem">
+        <button class="link-btn" (click)="switchScreen('LOGIN')">
+          ← Back to Login
+        </button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: FORGOT USERNAME
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'FORGOT_USERNAME'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Recover Username</h1>
+        <p class="screen-sub">
+          Enter your registered email and we'll send your username
+        </p>
+      </div>
+      <div class="form-group">
+        <label>Registered Email</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+              />
+              <polyline points="22,6 12,13 2,6" /></svg
+          ></span>
+          <input
+            type="email"
+            placeholder="Enter your email"
+            [(ngModel)]="forgotUsernameEmail"
+            (keyup.enter)="onForgotUsername()"
+          />
+        </div>
+      </div>
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : "✕"
+        }}</span>
+        {{ message }}
+      </div>
+      <button
+        class="btn-primary"
+        (click)="onForgotUsername()"
+        [disabled]="isLoading"
+      >
+        <span class="btn-spinner" *ngIf="isLoading"></span>
+        <span *ngIf="!isLoading">Send Username to Email</span>
+        <span *ngIf="isLoading">Sending...</span>
+      </button>
+      <div class="link-row">
+        <button class="link-btn" (click)="switchScreen('FORGOT_CHOICE')">
+          ← Back
+        </button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: FORGOT PASSWORD
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'FORGOT_PASSWORD'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Reset Password</h1>
+        <p class="screen-sub">
+          Enter your username or email to receive a reset OTP
+        </p>
+      </div>
+      <div class="form-group">
+        <label>Username or Email</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" /></svg
+          ></span>
+          <input
+            type="text"
+            placeholder="Enter username or email"
+            [(ngModel)]="forgotPasswordInput"
+            (keyup.enter)="onForgotPasswordSendOtp()"
+            [disabled]="fpCooldownActive"
+          />
+        </div>
+      </div>
+      <div
+        class="message-box"
+        *ngIf="message && !fpCooldownActive"
+        [class]="'msg-' + messageType"
+      >
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : "✕"
+        }}</span>
+        {{ message }}
+      </div>
+      <div class="cooldown-banner" *ngIf="fpCooldownActive">
+        <div class="cooldown-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <div class="cooldown-body">
+          <span class="cooldown-title">OTP already sent to your email</span>
+          <span class="cooldown-sub">Please try again after</span>
+          <span class="cooldown-timer">{{ fpCooldownDisplay }}</span>
+          <div class="cooldown-bar-wrap">
+            <div
+              class="cooldown-bar"
+              [style.width.%]="(fpCooldownSeconds / 300) * 100"
+              [class.bar-warn]="fpCooldownSeconds <= 60"
+              [class.bar-danger]="fpCooldownSeconds <= 30"
+            ></div>
+          </div>
+          <span class="cooldown-hint"
+            >Check your inbox — the OTP is already there!</span
+          >
+        </div>
+      </div>
+      <button
+        class="btn-primary"
+        (click)="onForgotPasswordSendOtp()"
+        [disabled]="isLoading || fpCooldownActive"
+      >
+        <span class="btn-spinner" *ngIf="isLoading"></span>
+        <ng-container *ngIf="!isLoading">
+          <ng-container *ngIf="!fpCooldownActive">Send Reset OTP</ng-container>
+          <ng-container *ngIf="fpCooldownActive"
+            >🔒 Try again after {{ fpCooldownDisplay }}</ng-container
+          >
+        </ng-container>
+        <span *ngIf="isLoading">Sending OTP...</span>
+      </button>
+      <div class="link-row">
+        <button class="link-btn" (click)="switchScreen('FORGOT_CHOICE')">
+          ← Back
+        </button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: FORGOT PASSWORD OTP
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'FORGOT_PASSWORD_OTP'">
+      <div class="screen-header">
+        <div class="screen-icon otp-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Enter Reset OTP</h1>
+        <p class="screen-sub">OTP sent to your registered email</p>
+      </div>
+      <div class="otp-timer-wrap">
+        <svg class="timer-ring" viewBox="0 0 80 80">
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            stroke="rgba(255,255,255,0.06)"
+            stroke-width="6"
+          />
+          <circle
+            cx="40"
+            cy="40"
+            r="34"
+            fill="none"
+            [attr.stroke]="
+              fpOtpTimerSeconds > 60
+                ? '#00d4aa'
+                : fpOtpTimerSeconds > 30
+                  ? '#f59e0b'
+                  : '#ef4444'
+            "
+            stroke-width="6"
+            stroke-linecap="round"
+            [style.stroke-dasharray]="213.6"
+            [style.stroke-dashoffset]="
+              213.6 - (getFpOtpProgress() / 100) * 213.6
+            "
+            transform="rotate(-90 40 40)"
+          />
+        </svg>
+        <div
+          class="timer-text"
+          [class.timer-warn]="fpOtpTimerSeconds <= 60"
+          [class.timer-danger]="fpOtpTimerSeconds <= 30"
+        >
+          {{ fpOtpTimerDisplay }}
+        </div>
+      </div>
+      <p class="otp-hint" *ngIf="!fpOtpExpired">Enter OTP before it expires.</p>
+      <p class="otp-hint expired-hint" *ngIf="fpOtpExpired">
+        OTP expired. Please go back and request again.
+      </p>
+      <div class="otp-boxes" (paste)="onOtpPaste($event, 'fpotp')">
+        <input
+          *ngFor="let d of fpOtpDigits; let i = index"
+          [id]="'fpotp-' + i"
+          class="otp-box"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="1"
+          (input)="onOtpInput($event, i, fpOtpDigits, 'fpotp')"
+          (keydown)="onOtpKeydown($event, i, 'fpotp')"
+          (focus)="onOtpFocus($event)"
+          [disabled]="fpOtpExpired"
+        />
+      </div>
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : "✕"
+        }}</span>
+        {{ message }}
+      </div>
+      <button
+        class="btn-primary"
+        (click)="onVerifyFpOtp()"
+        [disabled]="isLoading || fpOtpExpired"
+      >
+        <span class="btn-spinner" *ngIf="isLoading"></span>
+        <span *ngIf="!isLoading">Verify OTP</span>
+        <span *ngIf="isLoading">Verifying...</span>
+      </button>
+      <div class="link-row resend-row">
+        <button
+          class="link-btn link-btn-locked"
+          *ngIf="fpOtpTimerActive"
+          disabled
+        >
+          🔒 Request New OTP available after {{ fpOtpTimerDisplay }}
+        </button>
+        <button
+          class="btn-resend-cta"
+          *ngIf="fpOtpExpired"
+          (click)="goBackToForgotPassword()"
+        >
+          ↺ OTP Expired — Request New OTP
+        </button>
+        <button
+          class="link-btn"
+          *ngIf="!fpOtpTimerActive && !fpOtpExpired"
+          (click)="goBackToForgotPassword()"
+        >
+          ← Request New OTP
+        </button>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+         SCREEN: RESET PASSWORD
+    ════════════════════════════════════════════ -->
+    <div class="screen" *ngIf="currentScreen === 'RESET_PASSWORD'">
+      <div class="screen-header">
+        <div class="screen-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </div>
+        <h1 class="screen-title">Set New Password</h1>
+        <p class="screen-sub">Choose a strong password for your account</p>
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+          ></span>
+          <input
+            [type]="showNewPassword ? 'text' : 'password'"
+            placeholder="Min. 6 characters"
+            [(ngModel)]="newPassword"
+          />
+          <button
+            class="eye-btn"
+            type="button"
+            (click)="showNewPassword = !showNewPassword"
+          >
+            <svg
+              *ngIf="!showNewPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg
+              *ngIf="showNewPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+              />
+              <path
+                d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+              />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <div class="input-wrap">
+          <span class="input-icon"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
+          ></span>
+          <input
+            [type]="showConfirmNewPassword ? 'text' : 'password'"
+            placeholder="Re-enter new password"
+            [(ngModel)]="confirmNewPassword"
+            (keyup.enter)="onResetPassword()"
+          />
+          <button
+            class="eye-btn"
+            type="button"
+            (click)="showConfirmNewPassword = !showConfirmNewPassword"
+          >
+            <svg
+              *ngIf="!showConfirmNewPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg
+              *ngIf="showConfirmNewPassword"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            >
+              <path
+                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
+              />
+              <path
+                d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
+              />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="message-box" *ngIf="message" [class]="'msg-' + messageType">
+        <span class="msg-icon">{{
+          messageType === "success" ? "✓" : "✕"
+        }}</span>
+        {{ message }}
+      </div>
+      <button
+        class="btn-primary"
+        (click)="onResetPassword()"
+        [disabled]="isLoading"
+      >
+        <span class="btn-spinner" *ngIf="isLoading"></span>
+        <span *ngIf="!isLoading">Reset Password</span>
+        <span *ngIf="isLoading">Resetting...</span>
+      </button>
+    </div>
+  </div>
+  <!-- /auth-card -->
+
+  <p class="footer-note">
+    © 2025 Tenant Management System · All rights reserved
+  </p>
+</div>

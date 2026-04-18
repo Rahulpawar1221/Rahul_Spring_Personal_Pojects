@@ -1,0 +1,14 @@
+package com.example.new_tenant_management_system.Repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.example.new_tenant_management_system.Entity.payment_entity;
+
+@Repository
+public interface payment_repository extends JpaRepository<payment_entity, Long> {
+
+	List<payment_entity> findByBillId(Long billId);
+}

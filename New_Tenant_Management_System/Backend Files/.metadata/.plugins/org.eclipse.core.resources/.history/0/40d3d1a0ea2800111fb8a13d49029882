@@ -1,0 +1,412 @@
+package com.example.new_tenant_management_system.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Random;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.new_tenant_management_system.Configuration.jwt_util;
+import com.example.new_tenant_management_system.Dto.user_dto;
+import com.example.new_tenant_management_system.Entity.ApprovalStatus;
+import com.example.new_tenant_management_system.Entity.Roles;
+import com.example.new_tenant_management_system.Entity.admin_entity;
+import com.example.new_tenant_management_system.Entity.landlord_entity;
+import com.example.new_tenant_management_system.Entity.super_admin_entity;
+import com.example.new_tenant_management_system.Entity.user_entity;
+import com.example.new_tenant_management_system.Repository.admin_repository;
+import com.example.new_tenant_management_system.Repository.landlord_repository;
+import com.example.new_tenant_management_system.Repository.super_admin_repository;
+import com.example.new_tenant_management_system.Repository.user_repository;
+
+@Service
+public class user_service {
+
+    @Autowired
+    private user_repository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private jwt_util jwtUtil;
+
+    @Autowired
+    private JavaMailSender mailSender;
+
+    @Autowired
+    private super_admin_repository superAdminRepository;
+
+    @Autowired
+    private admin_repository adminRepository;
+
+    @Autowired
+    private landlord_repository landlordRepository;
+
+ // $$$$$$$ Scheduler — Step 1: clear expired OTPs for unverified users (runs every minute) $$$$$$$
+    @Scheduled(fixedRate = 60000)
+    @Transactional
+    public void clearExpiredOtpsForUnverifiedUsers() {
+        userRepository.clearExpiredOtpsForUnverifiedUsers(LocalDateTime.now());
+    }
+
+// $$$$$$$ Scheduler — Step 2: delete stale unverified users after 3 days (runs every hour) $$$$$$$
+    @Scheduled(fixedRate = 3600000)
+    @Transactional
+    public void deleteStaleUnverifiedUsers() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(3);
+        userRepository.deleteStaleUnverifiedUsers(cutoff);
+    }
+
+// $$$$$$$ Scheduler — deletes unverified landlords after 15 mins $$$$$$$
+    @Scheduled(fixedRate = 60000)
+    @Transactional
+    public void deleteExpiredUnverifiedLandlords() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(15);
+        landlordRepository.deleteExpiredUnverifiedLandlords(cutoff);
+    }
+
+// $$$$$$$ Scheduler — deletes rejected landlords after 3 days $$$$$$$
+    @Scheduled(fixedRate = 3600000)
+    @Transactional
+    public void deleteExpiredRejectedLandlords() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(3);
+        landlordRepository.deleteExpiredRejectedLandlords(cutoff);
+    }
+
+// $$$$$$$ Scheduler — deletes abandoned Screen 3 landlords after 7 days $$$$$$$
+    @Scheduled(fixedRate = 3600000)
+    @Transactional
+    public void deleteAbandonedLandlordRegistrations() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(7);
+        List<landlord_entity> abandonedLandlords = landlordRepository
+                .findAbandonedRegistrations(cutoff);
+        for (landlord_entity landlord : abandonedLandlords) {
+            user_entity user = userRepository.findByUsername(landlord.getUsername()).orElse(null);
+            if (user != null) userRepository.delete(user);
+            landlordRepository.delete(landlord);
+        }
+    }
+
+// $$$$$$$ Scheduler — clears expired forgot password OTPs for verified users $$$$$$$
+    @Scheduled(fixedRate = 60000)
+    @Transactional
+    public void clearExpiredForgotPasswordOtps() {
+        userRepository.clearExpiredForgotPasswordOtps(LocalDateTime.now());
+    }
+
+ // @@@@@@@@@@@@@@@@@@@@@@@@@@@ Register User @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    public String register(user_dto dto) {
+
+        user_entity existingUserByUsername = userRepository
+                .findByUsername(dto.getUsername()).orElse(null);
+        user_entity existingUserByEmail = userRepository
+                .findByEmail(dto.getEmail()).orElse(null);
+
+        // Case 1 — same username, unverified, OTP still valid, password matches
+        // → same person coming back before OTP expired → redirect to OTP screen
+        if (existingUserByUsername != null
+                && !existingUserByUsername.isVerified()
+                && existingUserByUsername.getOtp_expiry() != null
+                && LocalDateTime.now().isBefore(existingUserByUsername.getOtp_expiry())
+                && passwordEncoder.matches(dto.getPassword(), existingUserByUsername.getPassword())) {
+            return "OTP_ALREADY_SENT";
+        }
+
+        // Case 2 — same email, unverified, OTP still valid, password matches
+        if (existingUserByEmail != null
+                && !existingUserByEmail.isVerified()
+                && existingUserByEmail.getOtp_expiry() != null
+                && LocalDateTime.now().isBefore(existingUserByEmail.getOtp_expiry())
+                && passwordEncoder.matches(dto.getPassword(), existingUserByEmail.getPassword())) {
+            return "OTP_ALREADY_SENT";
+        }
+
+        // Case 3 — same username, unverified, OTP EXPIRED
+        // → came back after OTP expired but before scheduler cleaned up
+        // → send fresh OTP, reuse existing record
+        if (existingUserByUsername != null
+                && !existingUserByUsername.isVerified()
+                && (existingUserByUsername.getOtp_expiry() == null
+                    || LocalDateTime.now().isAfter(existingUserByUsername.getOtp_expiry()))) {
+
+            String plainOtp = generateOtp();
+            existingUserByUsername.setPassword(passwordEncoder.encode(dto.getPassword()));
+            existingUserByUsername.setEmail(dto.getEmail());
+            existingUserByUsername.setOtp(passwordEncoder.encode(plainOtp));
+            existingUserByUsername.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(existingUserByUsername);
+            sendOtpEmail(existingUserByUsername.getEmail(), plainOtp);
+            return "OTP_RESENT_FRESH:" + existingUserByUsername.getEmail();
+        }
+
+        // Case 4 — same email, unverified, OTP EXPIRED
+        if (existingUserByEmail != null
+                && !existingUserByEmail.isVerified()
+                && (existingUserByEmail.getOtp_expiry() == null
+                    || LocalDateTime.now().isAfter(existingUserByEmail.getOtp_expiry()))) {
+
+            String plainOtp = generateOtp();
+            existingUserByEmail.setUsername(dto.getUsername());
+            existingUserByEmail.setPassword(passwordEncoder.encode(dto.getPassword()));
+            existingUserByEmail.setOtp(passwordEncoder.encode(plainOtp));
+            existingUserByEmail.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+            userRepository.save(existingUserByEmail);
+            sendOtpEmail(existingUserByEmail.getEmail(), plainOtp);
+            return "OTP_RESENT_FRESH:" + existingUserByEmail.getEmail();
+        }
+
+        // Case 5 — username exists and verified → conflict
+        if (existingUserByUsername != null && existingUserByUsername.isVerified())
+            return "USERNAME_TAKEN";
+
+        // Case 6 — email exists and verified → conflict
+        if (existingUserByEmail != null && existingUserByEmail.isVerified())
+            return "EMAIL_TAKEN";
+
+        // Fresh registration
+        String plainOtp = generateOtp();
+
+        user_entity newUser = new user_entity();
+        newUser.setUsername(dto.getUsername());
+        newUser.setEmail(dto.getEmail());
+        newUser.setPassword(passwordEncoder.encode(dto.getPassword()));
+        newUser.setRole(Roles.TENANT);
+        newUser.setVerified(false);
+        newUser.setOtp(passwordEncoder.encode(plainOtp));
+        newUser.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+
+        userRepository.save(newUser);
+        sendOtpEmail(dto.getEmail(), plainOtp);
+
+        return "OTP_SENT";
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Login User @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @Transactional
+    public String login(user_dto dto) {
+
+        // Find by username or email
+        user_entity existingUser = userRepository.findByUsername(dto.getUsername()).orElse(null);
+        if (existingUser == null) {
+            existingUser = userRepository.findByEmail(dto.getUsername()).orElse(null);
+        }
+
+        if (existingUser == null) {
+            return "USER_NOT_FOUND: User not found please check your username or email.";
+        }
+
+        if (!existingUser.isVerified()) {
+            return "NOT_VERIFIED: Please verify your email first.";
+        }
+
+        if (!passwordEncoder.matches(dto.getPassword(), existingUser.getPassword())) {
+            return "INVALID_CREDENTIAL: Please check your password.";
+        }
+
+        // ===== LANDLORD checks =====
+        if (existingUser.getRole() == Roles.LANDLORD) {
+
+            landlord_entity landlord = landlordRepository
+                    .findByUsername(existingUser.getUsername()).orElse(null);
+
+            if (landlord != null) {
+                // Check if Screen 3 was never completed — personal details null
+                if (landlord.getFull_name() == null || landlord.getFull_name().isBlank()) {
+                    return "INCOMPLETE_REGISTRATION: Please complete your landlord registration by filling in your personal and property details.";
+                }
+
+                // Screen 3 done but not yet approved
+                if (landlord.getApproval_status() != ApprovalStatus.APPROVED) {
+                	return "ACCOUNT_APPROVAL_PENDING: Your landlord account approval is still pending.";
+                }
+            }
+        }
+
+        // ===== SUPER ADMIN is_active check =====
+        if (existingUser.getRole() == Roles.SUPER_ADMIN) {
+            super_admin_entity superAdmin = superAdminRepository
+                    .findByUsername(existingUser.getUsername()).orElse(null);
+            if (superAdmin == null || !superAdmin.isActive()) {
+                return "ACCOUNT_DEACTIVATED: Your account has been deactivated please contact the developer.";
+            }
+            superAdmin.setLast_login(LocalDateTime.now());
+            superAdminRepository.save(superAdmin);
+        }
+
+        // ===== ADMIN is_active check =====
+        if (existingUser.getRole() == Roles.ADMIN) {
+            admin_entity admin = adminRepository
+                    .findByUsername(existingUser.getUsername()).orElse(null);
+            if (admin == null || !admin.isActive()) {
+                return "ACCOUNT_DEACTIVATED: Your account has been deactivated please contact the super admin.";
+            }
+            admin.setLast_login(LocalDateTime.now());
+            adminRepository.save(admin);
+        }
+
+        String token = "Token:- " + jwtUtil.generateToken(
+                existingUser.getUsername(), existingUser.getRole().name());
+        return token;
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Verify OTP @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @Transactional
+    public String verifyOtp(String username, String submittedOtp) {
+
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+
+        if (user == null) return "USER_NOT_FOUND";
+        if (user.isVerified()) return "ALREADY_VERIFIED";
+
+        if (LocalDateTime.now().isAfter(user.getOtp_expiry())) {
+            userRepository.delete(user);
+            return "OTP_EXPIRED";
+        }
+
+        if (!passwordEncoder.matches(submittedOtp, user.getOtp())) {
+            return "INCORRECT_OTP";
+        }
+
+        user.setOtp(null);
+        user.setOtp_expiry(null);
+        user.setVerified(true);
+        userRepository.save(user);
+
+        return "VERIFIED_SUCCESS";
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Send OTP Email @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    private void sendOtpEmail(String toEmail, String otp) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Email Verification OTP");
+        message.setText("Dear User,\n\nYour OTP for email verification is: " + otp
+                + "\n\nThis OTP is valid for 5 minutes only."
+                + "\n\nDo not share this OTP with anyone."
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Forgot Password @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @Transactional
+    public String forgotPassword(String usernameOrEmail) {
+
+        user_entity user = userRepository.findByUsername(usernameOrEmail).orElse(null);
+        if (user == null) {
+            user = userRepository.findByEmail(usernameOrEmail).orElse(null);
+        }
+        if (user == null) return "USER_NOT_FOUND";
+
+        // Check if previous OTP still valid
+        if (user.getOtp() != null && user.getOtp_expiry() != null) {
+            if (LocalDateTime.now().isBefore(user.getOtp_expiry())) {
+                return "OTP_ALREADY_SENT";
+            }
+        }
+
+        // Generate new OTP
+        String plainOtp = generateOtp();
+        user.setOtp(passwordEncoder.encode(plainOtp));
+        user.setOtp_expiry(LocalDateTime.now().plusMinutes(5));
+        userRepository.save(user);
+
+        sendForgotPasswordOtpEmail(user.getEmail(), plainOtp);
+        return "OTP_SENT";
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Send Forgot Password OTP Email @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    private void sendForgotPasswordOtpEmail(String toEmail, String otp) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Forgot Password OTP");
+        message.setText("Dear User,\n\nYour OTP for password reset is: " + otp
+                + "\n\nThis OTP is valid for 5 minutes only."
+                + "\n\nIf you did not request a password reset, please ignore this email."
+                + "\n\nDo not share this OTP with anyone."
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Verify Forgot Password OTP @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @Transactional
+    public String verifyForgotPasswordOtp(String usernameOrEmail, String submittedOtp) {
+
+        user_entity user = userRepository.findByUsername(usernameOrEmail).orElse(null);
+        if (user == null) {
+            user = userRepository.findByEmail(usernameOrEmail).orElse(null);
+        }
+        if (user == null) return "USER_NOT_FOUND";
+
+        if (LocalDateTime.now().isAfter(user.getOtp_expiry())) {
+            user.setOtp(null);
+            user.setOtp_expiry(null);
+            userRepository.save(user);
+            return "OTP_EXPIRED";
+        }
+
+        if (!passwordEncoder.matches(submittedOtp, user.getOtp())) {
+            return "INCORRECT_OTP";
+        }
+
+        user.setOtp(null);
+        user.setOtp_expiry(null);
+        userRepository.save(user);
+
+        String resetToken = jwtUtil.generatePasswordResetToken(user.getUsername());
+        return "RESET_TOKEN:" + resetToken;
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Reset Password @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @Transactional
+    public String resetPassword(String resetToken, String newPassword) {
+
+        if (!jwtUtil.validatePasswordResetToken(resetToken)) {
+            return "INVALID_TOKEN";
+        }
+
+        String username = jwtUtil.extractUsername(resetToken);
+        user_entity user = userRepository.findByUsername(username).orElse(null);
+
+        if (user == null) return "USER_NOT_FOUND";
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        return "PASSWORD_RESET_SUCCESS";
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Forgot Username @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    public String forgotUsername(String email) {
+
+        user_entity user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) return "USER_NOT_FOUND";
+
+        sendForgotUsernameEmail(user.getEmail(), user.getUsername());
+        return "USERNAME_SENT";
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Send Forgot Username Email @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    private void sendForgotUsernameEmail(String toEmail, String username) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(toEmail);
+        message.setSubject("TMS - Forgot Username");
+        message.setText("Dear User,\n\nYour Username linked to this account is: " + username
+                + "\n\nIf you did not request this please ignore!"
+                + "\n\nRegards,\nTMS Team");
+        mailSender.send(message);
+    }
+
+// @@@@@@@@@@@@@@@@@@@@@@@@@@@ Generate OTP @@@@@@@@@@@@@@@@@@@@@@@@@@@
+    private String generateOtp() {
+        Random random = new Random();
+        int otp = 100000 + random.nextInt(900000);
+        return String.valueOf(otp);
+    }
+}

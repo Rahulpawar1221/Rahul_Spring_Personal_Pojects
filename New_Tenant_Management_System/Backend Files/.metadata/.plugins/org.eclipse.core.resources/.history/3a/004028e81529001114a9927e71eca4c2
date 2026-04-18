@@ -1,0 +1,169 @@
+package com.example.new_tenant_management_system.Controllers;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.example.new_tenant_management_system.Dto.user_dto;
+import com.example.new_tenant_management_system.Service.user_service;
+
+@RestController
+@RequestMapping("/api/user")
+public class user_controller {
+
+    @Autowired
+    private user_service userService;
+
+    
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ Login API %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    @PostMapping("/register")
+    public ResponseEntity<String> register(@RequestBody user_dto dto) {
+        String result = userService.register(dto);
+
+        if (result.equals("USERNAME_TAKEN")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This username is already registered. If this is your account please login instead.");
+        }
+        if (result.equals("EMAIL_TAKEN")) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("This email is already registered. If this is your account please login instead.");
+        }
+        if (result.startsWith("OTP_STILL_VALID:")) {
+            String seconds = result.split(":")[1];
+            return ResponseEntity.status(HttpStatus.ACCEPTED)
+                    .body("OTP_STILL_VALID_PLEASE_CHECK_YOUR_MAIL:" + seconds);
+        }
+        // OTP expired but record still in DB → fresh OTP sent
+        if (result.startsWith("OTP_RESENT_FRESH:")) {
+            String email = result.substring("OTP_RESENT_FRESH:".length());
+            return ResponseEntity.status(HttpStatus.RESET_CONTENT)
+                    .body("OTP_RESENT_FRESH:" + email);
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body("Registration initiated. OTP sent to your email, please verify.");
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ Login API %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    @PostMapping("/login")
+    public ResponseEntity<String> login(@RequestBody user_dto dto) {
+        String result = userService.login(dto);
+
+        if (result.startsWith("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("User not found please check your username or email.");
+        }
+        if (result.startsWith("NOT_VERIFIED")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
+        }
+        if (result.startsWith("INVALID_CREDENTIAL")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
+        }
+        if (result.startsWith("ACCOUNT_DEACTIVATED")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
+        }
+        if (result.startsWith("INCOMPLETE_REGISTRATION")) {
+            return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT).body(result);
+        }
+        if (result.startsWith("ACCOUNT_APPROVAL_PENDING")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(result);
+        }
+
+        return ResponseEntity.ok(result);
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ Verify-OTP $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    
+    @PostMapping("/verify-otp")
+    public ResponseEntity<String> verifyOtp(@RequestParam String username, @RequestParam String otp) {
+        String result = userService.verifyOtp(username, otp);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        if (result.equals("ALREADY_VERIFIED")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("User is already verified, please login.");
+        }
+
+        if (result.equals("OTP_EXPIRED")) {
+            return ResponseEntity.status(HttpStatus.GONE).body("OTP has expired, please register again.");
+        }
+
+        if (result.equals("INCORRECT_OTP")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Incorrect OTP, please check and try again.");
+        }
+
+        return ResponseEntity.ok("Email verified successfully. You can now login.");
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    
+    @PostMapping("/forgot-password")
+    public ResponseEntity<String> forgotPassword(@RequestParam String usernameOrEmail) {
+        String result = userService.forgotPassword(usernameOrEmail);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("User not found with such username or email, please check your username or email.");
+        }
+
+        if (result.equals("OTP_ALREADY_SENT")) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body("OTP already sent. Please wait until the previous OTP expires.");
+        }
+
+        return ResponseEntity.ok("OTP sent to your registered email, please verify.");
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    
+    @PostMapping("/verify-forgot-password-otp")
+    public ResponseEntity<String> verifyForgotPasswordOtp(@RequestParam String usernameOrEmail, @RequestParam String otp) {
+        String result = userService.verifyForgotPasswordOtp(usernameOrEmail, otp);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        if (result.equals("OTP_EXPIRED")) {
+            return ResponseEntity.status(HttpStatus.GONE).body("OTP has expired, please request a new one.");
+        }
+
+        if (result.equals("INCORRECT_OTP")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Incorrect OTP, please check and try again.");
+        }
+
+        String resetToken = result.substring("RESET_TOKEN:".length());
+        return ResponseEntity.ok("OTP verified successfully. Use this reset token to reset your password: " + resetToken);
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    
+    @PutMapping("/reset-password")
+    public ResponseEntity<String> resetPassword(@RequestParam String resetToken, @RequestParam String newPassword) {
+        String result = userService.resetPassword(resetToken, newPassword);
+
+        if (result.equals("INVALID_TOKEN")) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid or expired reset token, please try again.");
+        }
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found.");
+        }
+
+        return ResponseEntity.ok("Password reset successfully. Please login with your new password.");
+    }
+//$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+    
+    @PostMapping("/forgot-username")
+    public ResponseEntity<String> forgotUsername(@RequestParam String email) {
+    	String result = userService.forgotUsername(email);
+
+        if (result.equals("USER_NOT_FOUND")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No account found with this email, please check your email.");
+        }
+
+        return ResponseEntity.ok("Your username has been sent to your registered email.");
+    }
+}

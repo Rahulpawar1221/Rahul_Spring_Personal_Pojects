@@ -1,0 +1,5 @@
+package com.example.new_tenant_management_system.Entity;
+
+public class lease_agreement_entity {
+
+}

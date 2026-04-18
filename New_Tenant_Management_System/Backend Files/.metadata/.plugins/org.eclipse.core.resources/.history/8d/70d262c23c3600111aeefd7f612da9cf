@@ -1,0 +1,14 @@
+package com.example.new_tenant_management_system.Repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import com.example.new_tenant_management_system.Entity.electricity_reading_entity;
+
+@Repository
+public interface electricity_reading_repository extends JpaRepository<electricity_reading_entity, Long> {
+
+    @Query("SELECT e FROM electricity_reading_entity e WHERE e.tenant_id = :tenantId ORDER BY e.reading_date DESC LIMIT 1")
+    electricity_reading_entity findLatestByTenantId(Long tenantId);
+}

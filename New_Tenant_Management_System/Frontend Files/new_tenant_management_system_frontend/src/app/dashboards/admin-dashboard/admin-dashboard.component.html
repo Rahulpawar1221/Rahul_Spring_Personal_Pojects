@@ -1,0 +1,461 @@
+<div class="ad-wrapper">
+
+  <!-- ══════════ TOPBAR ══════════ -->
+  <header class="ad-topbar">
+    <div class="topbar-left">
+      <button class="hamburger-btn" (click)="toggleSidebar()">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar-brand">
+        <span class="brand-hex">⬡</span>
+        <span class="brand-name">TMS</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-user">
+        <span class="topbar-label">Admin:</span>
+        <span class="topbar-username">{{ username }}</span>
+        <div class="role-chip">ADMIN</div>
+      </div>
+      <button class="logout-btn" (click)="logout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <div class="ad-body">
+
+    <!-- ══════════ SIDEBAR ══════════ -->
+    <aside class="ad-sidebar" [class.open]="sidebarOpen">
+      <nav class="sidebar-nav">
+
+        <button class="nav-item" [class.active]="isActive('overview')" (click)="navigateTo('overview')">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+          <span class="nav-label">Overview</span>
+        </button>
+
+        <div class="nav-section-label">Landlord Management</div>
+
+        <button class="nav-item nav-item--orange" [class.active]="isActive('pending-landlords')" (click)="navigateTo('pending-landlords')">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          <span class="nav-label">Pending</span>
+          <span class="nav-badge nav-badge--orange" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+        </button>
+
+        <button class="nav-item nav-item--teal" [class.active]="isActive('approved-landlords')" (click)="navigateTo('approved-landlords')">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+          <span class="nav-label">Approved</span>
+        </button>
+
+        <button class="nav-item nav-item--danger" [class.active]="isActive('rejected-landlords')" (click)="navigateTo('rejected-landlords')">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span>
+          <span class="nav-label">Rejected</span>
+        </button>
+
+        <div class="nav-section-label">Tenant Issues</div>
+
+        <button class="nav-item nav-item--warn" [class.active]="isActive('tenant-escalations')" (click)="navigateTo('tenant-escalations')">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span class="nav-label">Tenant Escalations</span>
+          <span class="nav-badge nav-badge--warn" *ngIf="escalationCount > 0">{{ escalationCount }}</span>
+        </button>
+
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" *ngIf="sidebarOpen" (click)="sidebarOpen = false"></div>
+
+    <!-- ══════════ MAIN ══════════ -->
+    <main class="ad-main">
+
+      <!-- ════ OVERVIEW ════ -->
+      <div class="view-panel" *ngIf="currentView === 'overview'">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Overview</h1>
+            <p class="page-sub">Manage landlord applications and handle tenant escalations</p>
+          </div>
+          <button class="header-btn header-btn--ghost" (click)="loadAllCounts()" [disabled]="countsLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="countsLoading"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+
+        <div class="stat-cards">
+          <div class="stat-card stat-card--orange" (click)="navigateTo('pending-landlords')">
+            <div class="stat-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="stat-card-value" *ngIf="!countsLoading">{{ pendingCount || '—' }}</div>
+            <div class="stat-shimmer" *ngIf="countsLoading"></div>
+            <div class="stat-card-label">Pending landlord applications awaiting your review</div>
+            <button class="stat-card-btn" (click)="$event.stopPropagation(); navigateTo('pending-landlords')">Review Pending</button>
+          </div>
+
+          <div class="stat-card stat-card--teal" (click)="navigateTo('approved-landlords')">
+            <div class="stat-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="stat-card-value" *ngIf="!countsLoading">{{ approvedCount || '—' }}</div>
+            <div class="stat-shimmer" *ngIf="countsLoading"></div>
+            <div class="stat-card-label">Landlords approved and active on the platform</div>
+            <button class="stat-card-btn" (click)="$event.stopPropagation(); navigateTo('approved-landlords')">View Approved</button>
+          </div>
+
+          <div class="stat-card stat-card--danger" (click)="navigateTo('rejected-landlords')">
+            <div class="stat-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></div>
+            <div class="stat-card-value" *ngIf="!countsLoading">{{ rejectedCount || '—' }}</div>
+            <div class="stat-shimmer" *ngIf="countsLoading"></div>
+            <div class="stat-card-label">Landlord applications rejected — eligible to re-apply</div>
+            <button class="stat-card-btn" (click)="$event.stopPropagation(); navigateTo('rejected-landlords')">View Rejected</button>
+          </div>
+
+          <div class="stat-card stat-card--warn" (click)="navigateTo('tenant-escalations')">
+            <div class="stat-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div>
+            <div class="stat-card-value" *ngIf="!countsLoading">{{ escalationCount || '—' }}</div>
+            <div class="stat-shimmer" *ngIf="countsLoading"></div>
+            <div class="stat-card-label">Tenant vacate requests escalated for admin action</div>
+            <button class="stat-card-btn" (click)="$event.stopPropagation(); navigateTo('tenant-escalations')">Handle Escalations</button>
+          </div>
+        </div>
+
+        <div class="quick-actions-section">
+          <h2 class="section-heading">Quick Actions</h2>
+          <div class="quick-actions">
+            <button class="quick-action-card" (click)="navigateTo('pending-landlords')">
+              <span class="qa-icon qa-icon--orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+              <div class="qa-text"><span class="qa-label">Review Pending Landlords</span><span class="qa-desc">Approve or reject new landlord applications</span></div>
+              <svg class="qa-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button class="quick-action-card" (click)="navigateTo('approved-landlords')">
+              <span class="qa-icon qa-icon--teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+              <div class="qa-text"><span class="qa-label">View Approved Landlords</span><span class="qa-desc">Browse all active approved landlords</span></div>
+              <svg class="qa-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <button class="quick-action-card" (click)="navigateTo('tenant-escalations')">
+              <span class="qa-icon qa-icon--warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></span>
+              <div class="qa-text"><span class="qa-label">Handle Tenant Escalations</span><span class="qa-desc">Detach tenants from landlords when escalated</span></div>
+              <svg class="qa-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ SHARED LANDLORD LIST + DETAIL SPLIT VIEW ════ -->
+      <!-- ════ PENDING ════ -->
+      <div class="view-panel" *ngIf="currentView === 'pending-landlords'">
+        <div class="page-header">
+          <div><h1 class="page-title">Pending Landlords</h1><p class="page-sub">Review, approve or reject landlord applications</p></div>
+          <button class="header-btn header-btn--ghost" (click)="loadPending()" [disabled]="pendingLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="pendingLoading"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh
+          </button>
+        </div>
+        <div class="loading-state" *ngIf="pendingLoading"><div class="spinner-lg"></div><p>Loading...</p></div>
+        <div class="error-state"  *ngIf="pendingError && !pendingLoading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg><p>{{ pendingError }}</p><button class="header-btn header-btn--ghost" (click)="loadPending()">Retry</button></div>
+        <div class="empty-state"  *ngIf="!pendingLoading && !pendingError && pendingLandlords.length === 0"><div class="empty-icon empty-icon--orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><h3>No pending applications</h3><p>All landlord applications have been reviewed.</p></div>
+        <div class="split-layout" *ngIf="!pendingLoading && !pendingError && pendingLandlords.length > 0">
+          <div class="landlord-list">
+            <div class="landlord-card" *ngFor="let l of pendingLandlords"
+                 [class.selected]="selectedLandlord?.username === l.username"
+                 (click)="selectLandlord(l)">
+              <div class="lc-top">
+                <div class="lc-avatar lc-avatar--orange">{{ avatarInitial(l.full_name, l.username) }}</div>
+                <div class="lc-info"><span class="lc-name">{{ l.full_name || l.username }}</span><span class="lc-username">@{{ l.username }}</span></div>
+                <div class="status-chip status-chip--pending">Pending</div>
+              </div>
+              <div class="lc-meta">
+                <span class="lc-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ l.city }}, {{ l.state }}</span>
+                <span class="lc-meta-item">{{ l.property_type }}</span>
+              </div>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="landlordDetailPanel; context: { mode: 'pending' }"></ng-container>
+        </div>
+      </div>
+
+      <!-- ════ APPROVED ════ -->
+      <div class="view-panel" *ngIf="currentView === 'approved-landlords'">
+        <div class="page-header">
+          <div><h1 class="page-title">Approved Landlords</h1><p class="page-sub">All landlords currently active on the platform</p></div>
+          <button class="header-btn header-btn--ghost" (click)="loadApproved()" [disabled]="approvedLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="approvedLoading"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh
+          </button>
+        </div>
+        <div class="loading-state" *ngIf="approvedLoading"><div class="spinner-lg"></div><p>Loading...</p></div>
+        <div class="error-state"  *ngIf="approvedError && !approvedLoading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg><p>{{ approvedError }}</p><button class="header-btn header-btn--ghost" (click)="loadApproved()">Retry</button></div>
+        <div class="empty-state"  *ngIf="!approvedLoading && !approvedError && approvedLandlords.length === 0"><div class="empty-icon empty-icon--teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><h3>No approved landlords yet</h3><p>Approve pending applications to see them here.</p></div>
+        <div class="split-layout" *ngIf="!approvedLoading && !approvedError && approvedLandlords.length > 0">
+          <div class="landlord-list">
+            <div class="landlord-card" *ngFor="let l of approvedLandlords"
+                 [class.selected]="selectedLandlord?.username === l.username"
+                 (click)="selectLandlord(l)">
+              <div class="lc-top">
+                <div class="lc-avatar lc-avatar--teal">{{ avatarInitial(l.full_name, l.username) }}</div>
+                <div class="lc-info"><span class="lc-name">{{ l.full_name || l.username }}</span><span class="lc-username">@{{ l.username }}</span></div>
+                <div class="status-chip status-chip--approved">Approved</div>
+              </div>
+              <div class="lc-meta">
+                <span class="lc-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ l.city }}, {{ l.state }}</span>
+                <span class="lc-meta-item lc-code" *ngIf="l.landlord_code">⬡ {{ l.landlord_code }}</span>
+              </div>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="landlordDetailPanel; context: { mode: 'approved' }"></ng-container>
+        </div>
+      </div>
+
+      <!-- ════ REJECTED ════ -->
+      <div class="view-panel" *ngIf="currentView === 'rejected-landlords'">
+        <div class="page-header">
+          <div><h1 class="page-title">Rejected Landlords</h1><p class="page-sub">Applications rejected — landlords may re-apply within 3 days</p></div>
+          <button class="header-btn header-btn--ghost" (click)="loadRejected()" [disabled]="rejectedLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="rejectedLoading"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh
+          </button>
+        </div>
+        <div class="loading-state" *ngIf="rejectedLoading"><div class="spinner-lg"></div><p>Loading...</p></div>
+        <div class="error-state"  *ngIf="rejectedError && !rejectedLoading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg><p>{{ rejectedError }}</p><button class="header-btn header-btn--ghost" (click)="loadRejected()">Retry</button></div>
+        <div class="empty-state"  *ngIf="!rejectedLoading && !rejectedError && rejectedLandlords.length === 0"><div class="empty-icon empty-icon--danger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"/></svg></div><h3>No rejected applications</h3><p>No landlords have been rejected.</p></div>
+        <div class="split-layout" *ngIf="!rejectedLoading && !rejectedError && rejectedLandlords.length > 0">
+          <div class="landlord-list">
+            <div class="landlord-card" *ngFor="let l of rejectedLandlords"
+                 [class.selected]="selectedLandlord?.username === l.username"
+                 (click)="selectLandlord(l)">
+              <div class="lc-top">
+                <div class="lc-avatar lc-avatar--danger">{{ avatarInitial(l.full_name, l.username) }}</div>
+                <div class="lc-info"><span class="lc-name">{{ l.full_name || l.username }}</span><span class="lc-username">@{{ l.username }}</span></div>
+                <div class="status-chip status-chip--rejected">Rejected</div>
+              </div>
+              <div class="lc-meta">
+                <span class="lc-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>{{ l.city }}, {{ l.state }}</span>
+              </div>
+            </div>
+          </div>
+          <ng-container *ngTemplateOutlet="landlordDetailPanel; context: { mode: 'rejected' }"></ng-container>
+        </div>
+      </div>
+
+      <!-- ════ TENANT ESCALATIONS ════ -->
+      <div class="view-panel" *ngIf="currentView === 'tenant-escalations'">
+        <div class="page-header">
+          <div><h1 class="page-title">Tenant Escalations</h1><p class="page-sub">Tenants who escalated vacate disputes — detach them from landlords if needed</p></div>
+          <button class="header-btn header-btn--ghost" (click)="loadEscalations()" [disabled]="escalationsLoading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="escalationsLoading"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Refresh
+          </button>
+        </div>
+        <div class="loading-state" *ngIf="escalationsLoading"><div class="spinner-lg"></div><p>Loading...</p></div>
+        <div class="error-state"  *ngIf="escalationsError && !escalationsLoading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg><p>{{ escalationsError }}</p><button class="header-btn header-btn--ghost" (click)="loadEscalations()">Retry</button></div>
+        <div class="empty-state"  *ngIf="!escalationsLoading && !escalationsError && tenantEscalations.length === 0"><div class="empty-icon empty-icon--teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><h3>No escalated tenants</h3><p>All tenant vacate disputes are resolved.</p></div>
+
+        <div class="split-layout" *ngIf="!escalationsLoading && !escalationsError && tenantEscalations.length > 0">
+          <div class="landlord-list">
+            <div class="landlord-card" *ngFor="let e of tenantEscalations"
+                 [class.selected]="selectedEscalation?.tenant_username === e.tenant_username"
+                 (click)="selectEscalation(e)">
+              <div class="lc-top">
+                <div class="lc-avatar lc-avatar--warn">{{ avatarInitial(e.tenant_full_name, e.tenant_username) }}</div>
+                <div class="lc-info"><span class="lc-name">{{ e.tenant_full_name || e.tenant_username }}</span><span class="lc-username">@{{ e.tenant_username }}</span></div>
+                <div class="urgency-badge" [class]="urgencyClass(e.days_since_escalation)">{{ e.days_since_escalation }}d</div>
+              </div>
+              <div class="lc-meta">
+                <span class="lc-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>{{ e.landlord_name }}</span>
+              </div>
+              <div class="esc-reason-preview" *ngIf="e.escalation_reason">"{{ e.escalation_reason | slice:0:70 }}{{ e.escalation_reason.length > 70 ? '...' : '' }}"</div>
+            </div>
+          </div>
+
+          <!-- Tenant escalation detail -->
+          <div class="detail-panel" *ngIf="selectedEscalation">
+            <div class="detail-header">
+              <div class="detail-avatar detail-avatar--warn">{{ avatarInitial(selectedEscalation.tenant_full_name, selectedEscalation.tenant_username) }}</div>
+              <div><h2 class="detail-name">{{ selectedEscalation.tenant_full_name }}</h2><span class="detail-username">@{{ selectedEscalation.tenant_username }}</span></div>
+              <button class="close-detail-btn" (click)="closeEscalationDetail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+
+            <div class="reason-banner reason-banner--warn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+              <div><strong>Escalation Reason</strong><p>{{ selectedEscalation.escalation_reason || 'No reason provided.' }}</p></div>
+            </div>
+
+            <div class="detail-timeline">
+              <div class="timeline-chip"><span class="tl-label">Vacate Requested</span><span class="tl-val">{{ formatDate(selectedEscalation.vacate_requested_at) }}</span><span class="tl-days">{{ selectedEscalation.days_since_vacate_request }}d ago</span></div>
+              <div class="timeline-sep">→</div>
+              <div class="timeline-chip timeline-chip--warn"><span class="tl-label">Escalated</span><span class="tl-val">{{ formatDate(selectedEscalation.escalated_at) }}</span><span class="tl-days tl-days--warn">{{ selectedEscalation.days_since_escalation }}d ago</span></div>
+            </div>
+
+            <div class="detail-grid">
+              <div class="detail-section">
+                <h4 class="detail-section-title">Tenant Details</h4>
+                <div class="detail-rows">
+                  <div class="detail-row"><span class="dr-label">Email</span><span class="dr-val">{{ selectedEscalation.tenant_email }}</span></div>
+                  <div class="detail-row"><span class="dr-label">Phone</span><span class="dr-val">{{ selectedEscalation.tenant_phone_number }}</span></div>
+                  <div class="detail-row"><span class="dr-label">City</span><span class="dr-val">{{ selectedEscalation.tenant_permanent_city }}, {{ selectedEscalation.tenant_permanent_state }}</span></div>
+                  <div class="detail-row"><span class="dr-label">Pincode</span><span class="dr-val">{{ selectedEscalation.tenant_permanent_pincode }}</span></div>
+                </div>
+              </div>
+              <div class="detail-section">
+                <h4 class="detail-section-title">Landlord Details</h4>
+                <div class="detail-rows">
+                  <div class="detail-row"><span class="dr-label">Name</span><span class="dr-val">{{ selectedEscalation.landlord_name }}</span></div>
+                  <div class="detail-row"><span class="dr-label">Email</span><span class="dr-val">{{ selectedEscalation.landlord_email }}</span></div>
+                  <div class="detail-row"><span class="dr-label">Phone</span><span class="dr-val">{{ selectedEscalation.landlord_phone_number }}</span></div>
+                  <div class="detail-row"><span class="dr-label">City</span><span class="dr-val">{{ selectedEscalation.landlord_city }}, {{ selectedEscalation.landlord_state }}</span></div>
+                  <div class="detail-row"><span class="dr-label">Code</span><span class="dr-val lc-code">⬡ {{ selectedEscalation.landlord_code }}</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="msg-box msg-success" *ngIf="detachMsg && detachMsgType === 'success'"><span class="msg-icon">✓</span> {{ detachMsg }}</div>
+            <div class="msg-box msg-error"   *ngIf="detachMsg && detachMsgType === 'error'">  <span class="msg-icon">✕</span> {{ detachMsg }}</div>
+
+            <div class="detail-actions" *ngIf="!showDetachModal">
+              <button class="action-btn action-btn--danger" (click)="showDetachModal = true; detachMsg = ''" [disabled]="detachLoading">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                Force Detach Tenant
+              </button>
+            </div>
+
+            <div class="inline-confirm inline-confirm--danger" *ngIf="showDetachModal">
+              <div class="inline-confirm-header">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+                <div><strong>Force Detach Tenant</strong><p>Detach <strong>{{ selectedEscalation.tenant_full_name }}</strong> from <strong>{{ selectedEscalation.landlord_name }}</strong>. Both will be notified via email.</p></div>
+              </div>
+              <div class="inline-confirm-actions">
+                <button class="action-btn action-btn--ghost" (click)="showDetachModal = false" [disabled]="detachLoading">Cancel</button>
+                <button class="action-btn action-btn--danger" (click)="confirmDetach()" [disabled]="detachLoading">
+                  <span class="btn-spinner btn-spinner--light" *ngIf="detachLoading"></span>
+                  <span>{{ detachLoading ? 'Detaching...' : 'Confirm Detach' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-panel detail-panel--empty" *ngIf="!selectedEscalation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <p>Select a tenant escalation to view details and take action</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══════════ SHARED LANDLORD DETAIL PANEL TEMPLATE ══════════ -->
+<ng-template #landlordDetailPanel let-mode="mode">
+
+  <div class="detail-panel" *ngIf="selectedLandlord">
+    <div class="detail-header">
+      <div class="detail-avatar"
+           [class.detail-avatar--teal]="mode === 'approved'"
+           [class.detail-avatar--danger]="mode === 'rejected'"
+           [class.detail-avatar--orange]="mode === 'pending'">
+        {{ avatarInitial(selectedLandlord.full_name, selectedLandlord.username) }}
+      </div>
+      <div><h2 class="detail-name">{{ selectedLandlord.full_name }}</h2><span class="detail-username">@{{ selectedLandlord.username }}</span></div>
+      <button class="close-detail-btn" (click)="closeDetail()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+
+    <!-- Landlord code (approved) -->
+    <div class="landlord-code-banner" *ngIf="mode === 'approved' && selectedLandlord.landlord_code">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <div><span class="lc-code-label">Landlord Code</span><span class="lc-code-val">⬡ {{ selectedLandlord.landlord_code }}</span></div>
+    </div>
+
+    <!-- Rejection reason (rejected) -->
+    <div class="reason-banner reason-banner--danger" *ngIf="mode === 'rejected' && selectedLandlord.rejected_reason">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+      <div>
+        <strong>Rejection Reason</strong>
+        <p>{{ selectedLandlord.rejected_reason }}</p>
+        <div class="field-chips" *ngIf="selectedLandlord.rejected_fields?.length">
+          <span class="field-chip" *ngFor="let f of selectedLandlord.rejected_fields">{{ fieldLabel(f) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-section">
+        <h4 class="detail-section-title">Personal Info</h4>
+        <div class="detail-rows">
+          <div class="detail-row"><span class="dr-label">Email</span><span class="dr-val">{{ selectedLandlord.email }}</span></div>
+          <div class="detail-row"><span class="dr-label">Phone</span><span class="dr-val">{{ selectedLandlord.phone_number }}</span></div>
+          <div class="detail-row"><span class="dr-label">Aadhaar</span><span class="dr-val">{{ selectedLandlord.aadhar_number }}</span></div>
+          <div class="detail-row"><span class="dr-label">PAN</span><span class="dr-val">{{ selectedLandlord.pan_number }}</span></div>
+          <div class="detail-row"><span class="dr-label">Applied</span><span class="dr-val">{{ formatDate(selectedLandlord.created_at) }}</span></div>
+          <div class="detail-row" *ngIf="selectedLandlord.approved_by"><span class="dr-label">Approved By</span><span class="dr-val">{{ selectedLandlord.approved_by }}</span></div>
+          <div class="detail-row" *ngIf="selectedLandlord.rejected_by"><span class="dr-label">Rejected By</span><span class="dr-val">{{ selectedLandlord.rejected_by }}</span></div>
+        </div>
+      </div>
+      <div class="detail-section">
+        <h4 class="detail-section-title">Property Info</h4>
+        <div class="detail-rows">
+          <div class="detail-row"><span class="dr-label">Type</span><span class="dr-val">{{ selectedLandlord.property_type }}</span></div>
+          <div class="detail-row"><span class="dr-label">Address</span><span class="dr-val">{{ selectedLandlord.property_address }}</span></div>
+          <div class="detail-row"><span class="dr-label">City</span><span class="dr-val">{{ selectedLandlord.city }}</span></div>
+          <div class="detail-row"><span class="dr-label">State</span><span class="dr-val">{{ selectedLandlord.state }}</span></div>
+          <div class="detail-row"><span class="dr-label">Pincode</span><span class="dr-val">{{ selectedLandlord.pincode }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="msg-box msg-success" *ngIf="approveMsg && approveMsgType === 'success'"><span class="msg-icon">✓</span> {{ approveMsg }}</div>
+    <div class="msg-box msg-error"   *ngIf="approveMsg && approveMsgType === 'error'">  <span class="msg-icon">✕</span> {{ approveMsg }}</div>
+    <div class="msg-box msg-success" *ngIf="rejectMsg && rejectMsgType === 'success'">  <span class="msg-icon">✓</span> {{ rejectMsg }}</div>
+    <div class="msg-box msg-error"   *ngIf="rejectMsg && rejectMsgType === 'error'">    <span class="msg-icon">✕</span> {{ rejectMsg }}</div>
+
+    <!-- Pending actions -->
+    <div class="detail-actions" *ngIf="mode === 'pending' && !showApproveModal && !showRejectPanel">
+      <button class="action-btn action-btn--approve" (click)="showApproveModal = true; approveMsg = ''" [disabled]="approveLoading || rejectLoading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Approve
+      </button>
+      <button class="action-btn action-btn--reject" (click)="showRejectPanel = true; rejectMsg = ''" [disabled]="approveLoading || rejectLoading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>Reject
+      </button>
+    </div>
+
+    <!-- Approve confirm -->
+    <div class="inline-confirm" *ngIf="showApproveModal && mode === 'pending'">
+      <div class="inline-confirm-header">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <div><strong>Approve Landlord</strong><p>Approve <strong>{{ selectedLandlord.full_name }}</strong>? A unique Landlord Code will be generated and sent to their email.</p></div>
+      </div>
+      <div class="inline-confirm-actions">
+        <button class="action-btn action-btn--ghost" (click)="showApproveModal = false" [disabled]="approveLoading">Cancel</button>
+        <button class="action-btn action-btn--approve" (click)="confirmApprove()" [disabled]="approveLoading">
+          <span class="btn-spinner" *ngIf="approveLoading"></span>
+          <span>{{ approveLoading ? 'Approving...' : 'Confirm Approve' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Reject panel -->
+    <div class="reject-panel" *ngIf="showRejectPanel && mode === 'pending'">
+      <div class="reject-panel-header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Reject Application</div>
+      <div class="reject-fields-section">
+        <p class="reject-fields-label">Select fields with issues <span class="required">*</span></p>
+        <div class="reject-field-chips">
+          <button class="rfield-chip" *ngFor="let f of rejectableFields"
+                  [class.rfield-chip--selected]="isFieldSelected(f)"
+                  (click)="toggleRejectField(f)">
+            <svg *ngIf="isFieldSelected(f)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            {{ fieldLabel(f) }}
+          </button>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:0.9rem;">
+        <label class="form-label">Rejection Reason <span class="required">*</span></label>
+        <textarea class="reject-textarea" rows="3" placeholder="Explain the rejection reason clearly..." [(ngModel)]="rejectReason"></textarea>
+      </div>
+      <div class="msg-box msg-error" *ngIf="rejectMsg && rejectMsgType === 'error'"><span class="msg-icon">✕</span> {{ rejectMsg }}</div>
+      <div class="inline-confirm-actions" style="margin-top:0.75rem;">
+        <button class="action-btn action-btn--ghost" (click)="showRejectPanel = false; rejectReason = ''; rejectFields = []" [disabled]="rejectLoading">Cancel</button>
+        <button class="action-btn action-btn--reject" (click)="confirmReject()" [disabled]="rejectLoading">
+          <span class="btn-spinner btn-spinner--light" *ngIf="rejectLoading"></span>
+          <span>{{ rejectLoading ? 'Rejecting...' : 'Confirm Reject' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-panel detail-panel--empty" *ngIf="!selectedLandlord">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <p>Select a landlord from the list to view their details and take action</p>
+  </div>
+</ng-template>

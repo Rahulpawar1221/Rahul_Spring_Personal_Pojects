@@ -1,0 +1,32 @@
+package com.example.new_tenant_management_system.Repository;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import com.example.new_tenant_management_system.Entity.user_entity;
+
+@Repository
+public interface user_repository extends JpaRepository<user_entity, Long> {
+
+    Optional<user_entity> findByUsername(String username);
+
+    Optional<user_entity> findByEmail(String email);
+
+    boolean existsByUsername(String username);
+
+    boolean existsByEmail(String email);
+
+    @Modifying
+    @Query("DELETE FROM user_entity u WHERE u.verified = false AND u.otp_expiry < :now")
+    void deleteExpiredUnverifiedUsers(LocalDateTime now);
+    
+    @Modifying
+    @Query("UPDATE user_entity u SET u.otp = null, u.otp_expiry = null " +
+           "WHERE u.otp_expiry IS NOT NULL AND u.otp_expiry < :now")
+    void clearExpiredOtps(LocalDateTime now);
+}

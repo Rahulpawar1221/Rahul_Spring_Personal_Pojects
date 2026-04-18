@@ -1,0 +1,1081 @@
+<div class="tms-tenant-wrapper">
+
+  <!-- ✅ GLOBAL TOGGLE -->
+  <button class="sidebar-toggle-global" [class.collapsed]="sidebarCollapsed" (click)="toggleSidebar()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="3" y1="12" x2="21" y2="12"/>
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+
+  <!-- ══════════════════ SIDEBAR ══════════════════ -->
+  <aside class="sidebar" [class.sidebar-collapsed]="sidebarCollapsed">
+
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 2L2 10v12l14 8 14-8V10L16 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M16 2v20M2 10l14 8 14-8" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="brand-text" *ngIf="!sidebarCollapsed">
+        <span class="brand-name">TMS</span>
+        <span class="brand-role">Tenant Portal</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">OVERVIEW</div>
+      <button class="nav-item" [class.active]="currentView === 'dashboard'" (click)="navigateTo('dashboard')" [title]="sidebarCollapsed ? 'Dashboard' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span *ngIf="!sidebarCollapsed">Dashboard</span>
+      </button>
+
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">TENANCY</div>
+      <button class="nav-item" [class.active]="currentView === 'register'" (click)="navigateTo('register')" [title]="sidebarCollapsed ? 'Register to Landlord' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span *ngIf="!sidebarCollapsed">Register to Landlord</span>
+      </button>
+      <button class="nav-item" [class.active]="currentView === 'track'" (click)="navigateTo('track')" [title]="sidebarCollapsed ? 'Track Request' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span *ngIf="!sidebarCollapsed">Track Request</span>
+        <span class="nav-badge badge-warn" *ngIf="!sidebarCollapsed && hasActiveRequest">!</span>
+      </button>
+      <button class="nav-item" [class.active]="currentView === 'tc'" (click)="navigateTo('tc')" [title]="sidebarCollapsed ? 'Terms & Conditions' : ''" *ngIf="tcPending">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span *ngIf="!sidebarCollapsed">Terms &amp; Conditions</span>
+        <span class="nav-badge badge-warn" *ngIf="!sidebarCollapsed">!</span>
+      </button>
+
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed && isApproved">BILLING</div>
+      <button class="nav-item" *ngIf="isApproved" [class.active]="currentView === 'bills'" (click)="navigateTo('bills')" [title]="sidebarCollapsed ? 'My Bills' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <span *ngIf="!sidebarCollapsed">My Bills</span>
+      </button>
+      <button class="nav-item" *ngIf="isApproved" [class.active]="currentView === 'payments'" (click)="navigateTo('payments')" [title]="sidebarCollapsed ? 'Payment History' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span *ngIf="!sidebarCollapsed">Payment History</span>
+      </button>
+
+      <div class="nav-section-label" *ngIf="!sidebarCollapsed">ACCOUNT</div>
+      <button class="nav-item" [class.active]="currentView === 'profile'" (click)="navigateTo('profile')" [title]="sidebarCollapsed ? 'My Profile' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span *ngIf="!sidebarCollapsed">My Profile</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" *ngIf="!sidebarCollapsed">
+        <div class="user-avatar">{{ username?.charAt(0)?.toUpperCase() }}</div>
+        <div class="user-meta">
+          <span class="user-name">{{ username }}</span>
+          <span class="user-status-dot" [class]="getStatusClass()">{{ getStatusLabel() }}</span>
+        </div>
+      </div>
+      <div class="user-avatar avatar-sm" *ngIf="sidebarCollapsed">{{ username?.charAt(0)?.toUpperCase() }}</div>
+      <button class="logout-btn" (click)="logout()" [title]="sidebarCollapsed ? 'Logout' : ''">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span *ngIf="!sidebarCollapsed">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════ MAIN CONTENT ══════════════════ -->
+  <main class="main-content" [class.main-expanded]="sidebarCollapsed">
+
+    <!-- Toast -->
+    <div class="toast" *ngIf="toastMessage" [class.toast-success]="toastType === 'success'" [class.toast-error]="toastType === 'error'" [class.toast-info]="toastType === 'info'">
+      <svg *ngIf="toastType === 'success'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <svg *ngIf="toastType === 'error'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <svg *ngIf="toastType === 'info'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      {{ toastMessage }}
+    </div>
+
+    <!-- ══════ DASHBOARD VIEW ══════ -->
+    <section *ngIf="currentView === 'dashboard'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Welcome back, <span class="highlight">{{ username }}</span></h1>
+          <p class="page-sub">Here's your tenancy overview for today</p>
+        </div>
+        <button class="icon-btn" (click)="refreshDashboard()" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <!-- Status Banner -->
+      <div class="status-banner" [ngClass]="getBannerClass()" *ngIf="requestStatus">
+        <div class="banner-icon">
+          <svg *ngIf="requestStatus === 'APPROVED'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <svg *ngIf="requestStatus === 'PENDING'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <svg *ngIf="requestStatus === 'FIELDS_REJECTED'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          <svg *ngIf="requestStatus === 'TERMS_PENDING' || requestStatus === 'TERMS_PARTIALLY_ACCEPTED'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <svg *ngIf="requestStatus === 'VACATE_REQUESTED'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          <svg *ngIf="!requestStatus || requestStatus === 'FREE_TO_APPLY' || requestStatus === 'APPLICATION_WITHDRAWN'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        </div>
+        <div class="banner-content">
+          <span class="banner-title">{{ getBannerTitle() }}</span>
+          <span class="banner-desc">{{ getBannerDesc() }}</span>
+        </div>
+        <button class="banner-action" (click)="getBannerAction()">{{ getBannerActionLabel() }}</button>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="stats-grid">
+        <div class="stat-card" (click)="navigateTo('track')">
+          <div class="stat-icon icon-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+          <div class="stat-body"><div class="stat-label">Request Status</div><div class="stat-value">{{ requestStatus || 'None' }}</div></div>
+        </div>
+        <div class="stat-card" *ngIf="isApproved" (click)="navigateTo('bills')">
+          <div class="stat-icon icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <div class="stat-body"><div class="stat-label">Pending Bills</div><div class="stat-value">{{ pendingBillsCount }}</div></div>
+        </div>
+        <div class="stat-card" (click)="navigateTo('profile')">
+          <div class="stat-icon icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div class="stat-body"><div class="stat-label">Profile</div><div class="stat-value">{{ profileComplete ? 'Complete' : 'Incomplete' }}</div></div>
+        </div>
+        <div class="stat-card" *ngIf="isApproved" (click)="navigateTo('payments')">
+          <div class="stat-icon icon-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div class="stat-body"><div class="stat-label">Last Payment</div><div class="stat-value">{{ lastPaymentDate || 'N/A' }}</div></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="section-title">Quick Actions</div>
+      <div class="quick-actions">
+        <button class="qa-btn" (click)="navigateTo('register')" *ngIf="canRegister">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Register to Landlord
+        </button>
+        <!-- ✅ FIXED: openReApplyModal() handles both cases (data loaded or not) -->
+        <button class="qa-btn qa-warn" (click)="openReApplyModal()" *ngIf="requestStatus === 'FIELDS_REJECTED'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Re-apply Now
+        </button>
+        <button class="qa-btn qa-warn" (click)="navigateTo('tc')" *ngIf="tcPending">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+          Respond to T&amp;C
+        </button>
+        <button class="qa-btn qa-danger" (click)="openVacateModal()" *ngIf="isApproved && requestStatus !== 'VACATE_REQUESTED'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+          Raise Vacate Request
+        </button>
+        <button class="qa-btn qa-neutral" (click)="openWithdrawModal()" *ngIf="canWithdraw">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Withdraw Application
+        </button>
+        <button class="qa-btn qa-neutral" (click)="withdrawVacateRequest()" *ngIf="requestStatus === 'VACATE_REQUESTED'">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 7 3 3 21 3 21 7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+          Withdraw Vacate Request
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════ REGISTER TO LANDLORD VIEW ══════ -->
+    <section *ngIf="currentView === 'register'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Register to <span class="highlight">Landlord</span></h1>
+          <p class="page-sub">Fill in your details to connect with your landlord</p>
+        </div>
+      </div>
+
+      <div *ngIf="!canSubmitRegister" class="info-alert alert-warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+             You are already linked to a landlord.  
+             Current status: <strong>{{ requestStatus }}</strong>.  
+             You cannot submit a new request.
+       </div>
+
+      <div class="register-form-card" [class.form-disabled]="!canSubmitRegister">
+        <div class="form-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Landlord Details
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Landlord Code <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['landlord_code']" [class.input-valid]="landlordCodeValid && !formErrors['landlord_code']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              <input type="text" [(ngModel)]="registerForm.landlord_code" placeholder="e.g. LLC-XXXX-XXXX" (blur)="validateField('landlord_code')" (input)="clearError('landlord_code')"/>
+              <svg class="valid-icon" *ngIf="landlordCodeValid && !formErrors['landlord_code']" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="field-error" *ngIf="formErrors['landlord_code']">{{ formErrors['landlord_code'] }}</span>
+          </div>
+        </div>
+
+        <div class="form-section-title" style="margin-top:1.75rem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Personal Information
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['full_name']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input type="text" [(ngModel)]="registerForm.full_name" placeholder="Your full name" (blur)="validateField('full_name')" (input)="clearError('full_name')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['full_name']">{{ formErrors['full_name'] }}</span>
+          </div>
+          <div class="form-group">
+            <label>Phone Number <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['phone_number']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2.75l3-.01a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.29 6.29l1.52-1.52a2 2 0 0 1 2.1-.45c.908.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <input type="tel" [(ngModel)]="registerForm.phone_number" placeholder="10-digit mobile number" maxlength="10" (blur)="validateField('phone_number')" (input)="clearError('phone_number')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['phone_number']">{{ formErrors['phone_number'] }}</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Aadhaar Number <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['aadhar_number']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+              <input type="text" [(ngModel)]="registerForm.aadhar_number" placeholder="12-digit Aadhaar number" maxlength="12" (blur)="validateField('aadhar_number')" (input)="clearError('aadhar_number')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['aadhar_number']">{{ formErrors['aadhar_number'] }}</span>
+          </div>
+          <div class="form-group">
+            <label>PAN Number <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['pan_number']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+              <input type="text" [(ngModel)]="registerForm.pan_number" placeholder="e.g. ABCDE1234F" maxlength="10" style="text-transform:uppercase" (blur)="validateField('pan_number')" (input)="clearError('pan_number')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['pan_number']">{{ formErrors['pan_number'] }}</span>
+          </div>
+        </div>
+
+        <div class="form-section-title" style="margin-top:1.75rem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          Permanent Address
+        </div>
+        <div class="form-row">
+          <div class="form-group full-width">
+            <label>Address <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['permanent_address']">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/></svg>
+              <input type="text" [(ngModel)]="registerForm.permanent_address" placeholder="House/Flat No, Street, Area" (blur)="validateField('permanent_address')" (input)="clearError('permanent_address')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['permanent_address']">{{ formErrors['permanent_address'] }}</span>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>City <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['permanent_city']">
+              <input type="text" [(ngModel)]="registerForm.permanent_city" placeholder="City" (blur)="validateField('permanent_city')" (input)="clearError('permanent_city')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['permanent_city']">{{ formErrors['permanent_city'] }}</span>
+          </div>
+          <div class="form-group">
+            <label>State <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['permanent_state']">
+              <input type="text" [(ngModel)]="registerForm.permanent_state" placeholder="State" (blur)="validateField('permanent_state')" (input)="clearError('permanent_state')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['permanent_state']">{{ formErrors['permanent_state'] }}</span>
+          </div>
+          <div class="form-group">
+            <label>Pincode <span class="req">*</span></label>
+            <div class="input-wrapper" [class.input-error]="formErrors['permanent_pincode']">
+              <input type="text" [(ngModel)]="registerForm.permanent_pincode" placeholder="6-digit pincode" maxlength="6" (blur)="validateField('permanent_pincode')" (input)="clearError('permanent_pincode')"/>
+            </div>
+            <span class="field-error" *ngIf="formErrors['permanent_pincode']">{{ formErrors['permanent_pincode'] }}</span>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-ghost" (click)="resetRegisterForm()">Clear Form</button>
+          <button class="btn-primary" [disabled]="!isRegisterFormValid() || registering" (click)="submitRegisterToLandlord()">
+            <div class="btn-spinner" *ngIf="registering"></div>
+            <svg *ngIf="!registering" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {{ registering ? 'Submitting...' : 'Submit Request' }}
+          </button>
+        </div>
+
+        <div class="form-hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          All fields are mandatory. Ensure your Aadhaar (12 digits) and PAN (format: ABCDE1234F) are correct. Invalid details will lead to rejection.
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ TRACK REQUEST VIEW ══════ -->
+    <section *ngIf="currentView === 'track'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Track <span class="highlight">Request</span></h1>
+          <p class="page-sub">Monitor your tenancy application status</p>
+        </div>
+        <button class="icon-btn" (click)="loadTrackRequest()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+
+      <div class="loading-state" *ngIf="trackLoading"><div class="spinner"></div><span>Loading request details...</span></div>
+
+      <div class="empty-state" *ngIf="!trackLoading && !trackData">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <p>No active request found. Register to a landlord to get started.</p>
+        <button class="btn-primary" (click)="navigateTo('register')" *ngIf="canRegister">Register Now</button>
+      </div>
+
+      <div *ngIf="!trackLoading && trackData" class="track-content">
+        <div class="timeline-card">
+          <div class="timeline-header">
+            <div class="status-pill large" [ngClass]="getStatusPillClass(trackData.request_status)">{{ trackData.request_status }}</div>
+            <div class="timeline-meta">
+              <span *ngIf="trackData.requested_at">Applied: {{ formatDate(trackData.requested_at) }}</span>
+              <span *ngIf="trackData.approved_at">Approved: {{ formatDate(trackData.approved_at) }}</span>
+            </div>
+          </div>
+          <div class="progress-steps">
+            <div class="step" [class.step-done]="isStepDone(0)" [class.step-active]="isStepActive(0)">
+              <div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="step-label">Submitted</div>
+            </div>
+            <div class="step-line" [class.line-done]="isStepDone(1)"></div>
+            <div class="step" [class.step-done]="isStepDone(1)" [class.step-rejected]="requestStatus === 'FIELDS_REJECTED'">
+              <div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="step-label">Fields Reviewed</div>
+            </div>
+            <div class="step-line" [class.line-done]="isStepDone(2)"></div>
+            <div class="step" [class.step-done]="isStepDone(2)">
+              <div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="step-label">T&amp;C Agreed</div>
+            </div>
+            <div class="step-line" [class.line-done]="isStepDone(3)"></div>
+            <div class="step" [class.step-done]="isStepDone(3)">
+              <div class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+              <div class="step-label">Approved</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ FIELDS REJECTED CARD ═══ -->
+        <!-- ✅ FIXED: uses isFieldRejected() which reads rejectedFieldsArray derived from trackData -->
+        <div class="rejected-fields-card" *ngIf="trackData.request_status === 'FIELDS_REJECTED'">
+          <div class="card-header-row">
+            <div class="card-icon icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+            <div>
+              <div class="card-title">Fields Rejected by Landlord</div>
+              <div class="card-sub">Attempts remaining: <strong class="highlight">{{ 3 - (trackData.reapply_count || 0) }}</strong> — correct only the rejected fields below</div>
+            </div>
+          </div>
+
+          <!-- Full field review table — ALL 8 fields always shown with correct ACCEPTED/REJECTED status -->
+          <div class="field-review-grid">
+            <div class="field-review-item"
+                 *ngFor="let field of getAllFields()"
+                 [class.field-review-accepted]="!isFieldRejected(field)"
+                 [class.field-review-rejected]="isFieldRejected(field)">
+              <div class="field-review-icon">
+                <svg *ngIf="!isFieldRejected(field)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg *ngIf="isFieldRejected(field)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </div>
+              <div class="field-review-label">{{ formatFieldName(field) }}</div>
+              <div class="field-review-status">
+                <span *ngIf="!isFieldRejected(field)" class="status-chip chip-paid">Accepted</span>
+                <span *ngIf="isFieldRejected(field)" class="status-chip chip-overdue">Rejected</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rejection reasons from landlord -->
+          <div class="rejection-reasons" *ngIf="trackData.rejected_reasons">
+            <div class="reason-header">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Landlord's Reason
+            </div>
+            <div class="reason-line" *ngFor="let r of trackData.rejected_reasons.split('\n')">{{ r }}</div>
+          </div>
+
+          <!-- ✅ FIXED: calls openReApplyModal() which now always works -->
+          <button class="btn-primary mt-1" (click)="openReApplyModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Re-apply with Corrections
+          </button>
+        </div>
+
+        <div class="info-card" *ngIf="trackData.landlord_code">
+          <div class="info-row"><span class="info-label">Landlord Code</span><span class="info-val code-chip">{{ trackData.landlord_code }}</span></div>
+          <div class="info-row" *ngIf="trackData.tc_response_deadline"><span class="info-label">T&amp;C Response Deadline</span><span class="info-val warn-text">{{ formatDate(trackData.tc_response_deadline) }}</span></div>
+        </div>
+
+        <div class="action-row" *ngIf="isApproved">
+          <button class="btn-outline-danger" (click)="openVacateModal()" *ngIf="requestStatus !== 'VACATE_REQUESTED'">
+            Raise Vacate Request
+          </button>
+          <div *ngIf="requestStatus === 'VACATE_REQUESTED'" class="vacate-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+            Vacate request raised on {{ formatDate(trackData.vacate_requested_at) }}
+            <button class="btn-ghost-sm" (click)="withdrawVacateRequest()">Withdraw</button>
+            <button class="btn-ghost-sm btn-warn" (click)="openEscalateModal()">Escalate to Admin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ TERMS & CONDITIONS VIEW ══════ -->
+    <section *ngIf="currentView === 'tc'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Terms &amp; <span class="highlight">Conditions</span></h1>
+          <p class="page-sub">Review and respond to each term sent by your landlord</p>
+        </div>
+      </div>
+      <div class="loading-state" *ngIf="tcLoading"><div class="spinner"></div><span>Loading terms...</span></div>
+      <div *ngIf="!tcLoading && tcTerms.length === 0" class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        <p>No terms &amp; conditions pending for your review.</p>
+      </div>
+      <div *ngIf="!tcLoading && tcTerms.length > 0">
+        <div class="info-alert alert-warn" *ngIf="trackData?.tc_response_deadline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Response deadline: <strong>{{ formatDate(trackData.tc_response_deadline) }}</strong>. Respond before the deadline to avoid cancellation.
+        </div>
+        <div class="tc-section" *ngIf="getBillingTerms().length > 0">
+          <div class="tc-section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            Billing Terms
+          </div>
+          <div class="tc-term-card" *ngFor="let term of getBillingTerms()">
+            <div class="term-header">
+              <span class="term-num">#{{ term.term_number }}</span>
+              <span class="term-type-badge type-billing">Billing</span>
+              <div class="term-status" [ngClass]="getTermStatusClass(term.term_status)">{{ term.term_status }}</div>
+            </div>
+            <div class="term-body">
+              <div class="term-text">{{ term.term_text }}</div>
+              <div class="term-value" *ngIf="term.term_value !== null && term.term_value !== undefined">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                ₹{{ term.term_value }}
+              </div>
+            </div>
+            <div class="term-actions" *ngIf="term.term_status === 'PENDING'">
+              <button class="term-btn-accept" [class.selected]="tcResponses[term.term_number] === true" (click)="setTcResponse(term.term_number, true)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Accept
+              </button>
+              <button class="term-btn-reject" [class.selected]="tcResponses[term.term_number] === false" (click)="setTcResponse(term.term_number, false)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Reject
+              </button>
+            </div>
+            <div class="term-responded" *ngIf="term.term_status !== 'PENDING'">Responded: {{ formatDate(term.responded_at) }}</div>
+          </div>
+        </div>
+        <div class="tc-section" *ngIf="getTncTerms().length > 0">
+          <div class="tc-section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Terms &amp; Conditions
+          </div>
+          <div class="tc-term-card" *ngFor="let term of getTncTerms()">
+            <div class="term-header">
+              <span class="term-num">#{{ term.term_number }}</span>
+              <span class="term-type-badge type-tnc">T&amp;C</span>
+              <div class="term-status" [ngClass]="getTermStatusClass(term.term_status)">{{ term.term_status }}</div>
+            </div>
+            <div class="term-body"><div class="term-text">{{ term.term_text }}</div></div>
+            <div class="term-actions" *ngIf="term.term_status === 'PENDING'">
+              <button class="term-btn-accept" [class.selected]="tcResponses[term.term_number] === true" (click)="setTcResponse(term.term_number, true)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Accept
+              </button>
+              <button class="term-btn-reject" [class.selected]="tcResponses[term.term_number] === false" (click)="setTcResponse(term.term_number, false)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Reject
+              </button>
+            </div>
+            <div class="term-responded" *ngIf="term.term_status !== 'PENDING'">Responded: {{ formatDate(term.responded_at) }}</div>
+          </div>
+        </div>
+        <div class="tc-submit-row">
+          <div class="tc-progress">{{ getRespondedCount() }} / {{ getPendingTermsCount() }} pending terms responded</div>
+          <button class="btn-primary" [disabled]="!allPendingTermsResponded() || tcSubmitting" (click)="submitTcResponses()">
+            <div class="btn-spinner" *ngIf="tcSubmitting"></div>
+            {{ tcSubmitting ? 'Submitting...' : 'Submit Responses' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ BILLS VIEW ══════ -->
+    <section *ngIf="currentView === 'bills'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">My <span class="highlight">Bills</span></h1>
+          <p class="page-sub">View and pay your monthly rent bills</p>
+        </div>
+      </div>
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Month</label>
+          <input type="month" [(ngModel)]="billFilter.month" (change)="searchBills()" class="filter-input"/>
+        </div>
+        <div class="filter-group">
+          <label>Bill Status</label>
+          <select [(ngModel)]="billFilter.billStatus" (change)="searchBills()" class="filter-select">
+            <option value="">All</option><option value="SENT">Sent</option><option value="PAID">Paid</option><option value="OVERDUE">Overdue</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Payment Status</label>
+          <select [(ngModel)]="billFilter.paymentStatus" (change)="searchBills()" class="filter-select">
+            <option value="">All</option><option value="PENDING">Pending</option><option value="SUCCESS">Paid</option>
+          </select>
+        </div>
+        <button class="btn-ghost" (click)="clearBillFilters()">Clear</button>
+        <button class="btn-primary-sm" (click)="searchBills()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Search
+        </button>
+      </div>
+      <div class="loading-state" *ngIf="billsLoading"><div class="spinner"></div><span>Loading bills...</span></div>
+      <div class="empty-state" *ngIf="!billsLoading && bills.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <p>No bills found for the selected filters.</p>
+      </div>
+      <div class="bills-list" *ngIf="!billsLoading && bills.length > 0">
+        <div class="bill-card" *ngFor="let bill of bills">
+          <div class="bill-card-header">
+            <div class="bill-month">{{ bill.month }}</div>
+            <div class="bill-status-badges">
+              <span class="status-chip" [ngClass]="getBillStatusClass(bill.billStatus)">{{ bill.billStatus }}</span>
+              <span class="status-chip" [ngClass]="getPaymentStatusClass(bill.paymentStatus)">{{ bill.paymentStatus }}</span>
+            </div>
+          </div>
+          <div class="bill-card-body">
+            <div class="bill-amount">₹{{ bill.totalAmount | number:'1.2-2' }}</div>
+            <div class="bill-due" *ngIf="bill.dueDate">Due: {{ formatDate(bill.dueDate) }}</div>
+          </div>
+          <div class="bill-card-footer">
+            <button class="btn-ghost-sm" (click)="viewBillDetails(bill)">View Details</button>
+            <button class="btn-primary-sm" *ngIf="bill.billStatus !== 'PAID' && bill.paymentStatus !== 'SUCCESS'" (click)="openPayBillModal(bill)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              Pay Now
+            </button>
+            <span class="paid-badge" *ngIf="bill.paymentStatus === 'SUCCESS'">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Paid
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════ PAYMENT HISTORY VIEW ══════ -->
+    <section *ngIf="currentView === 'payments'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Payment <span class="highlight">History</span></h1>
+          <p class="page-sub">All your past transactions</p>
+        </div>
+        <button class="icon-btn" (click)="loadPaymentHistory()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+      <div class="loading-state" *ngIf="paymentsLoading"><div class="spinner"></div><span>Loading payment history...</span></div>
+      <div class="empty-state" *ngIf="!paymentsLoading && payments.length === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <p>No payment history found.</p>
+      </div>
+      <div class="payments-table-wrap" *ngIf="!paymentsLoading && payments.length > 0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Bill Month</th><th>Amount</th><th>Method</th><th>Status</th><th>Paid At</th><th>Reference</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of payments">
+              <td>{{ p.bill?.billingMonth || '—' }}</td>
+              <td class="amount-cell">₹{{ p.amount | number:'1.2-2' }}</td>
+              <td>{{ p.paymentMethod || '—' }}</td>
+              <td><span class="status-chip" [ngClass]="getPaymentStatusClass(p.paymentStatus)">{{ p.paymentStatus }}</span></td>
+              <td>{{ p.paidAt ? formatDate(p.paidAt) : '—' }}</td>
+              <td class="ref-cell">{{ p.reference || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ══════ PROFILE VIEW ══════ -->
+    <section *ngIf="currentView === 'profile'" class="view-section fade-in">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">My <span class="highlight">Profile</span></h1>
+          <p class="page-sub">View and update your personal information</p>
+        </div>
+      </div>
+      <div class="loading-state" *ngIf="profileLoading"><div class="spinner"></div><span>Loading profile...</span></div>
+      <div *ngIf="!profileLoading && profile" class="profile-layout">
+        <div class="profile-hero-card">
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar">{{ profile.username?.charAt(0)?.toUpperCase() }}</div>
+            <div class="profile-avatar-ring"></div>
+          </div>
+          <div class="profile-hero-info">
+            <div class="profile-username">{{ profile.username }}</div>
+            <div class="profile-email">{{ profile.email }}</div>
+            <div class="profile-status-badge status-pill" [ngClass]="getStatusPillClass(profile.request_status || '')">{{ profile.request_status || 'Not Registered' }}</div>
+          </div>
+        </div>
+
+        <div class="profile-section-card">
+          <div class="section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Personal Information
+            <button class="edit-toggle" (click)="editingProfile = !editingProfile">{{ editingProfile ? 'Cancel' : 'Edit' }}</button>
+          </div>
+          <div class="profile-info-grid" *ngIf="!editingProfile">
+            <div class="profile-info-item"><span class="info-label">Full Name</span><span class="info-val">{{ profile.full_name || '—' }}</span></div>
+            <div class="profile-info-item"><span class="info-label">Phone</span><span class="info-val">{{ profile.phone_number || '—' }}</span></div>
+            <div class="profile-info-item"><span class="info-label">Aadhaar</span><span class="info-val masked">{{ maskAadhar(profile.aadhar_number) }}</span></div>
+            <div class="profile-info-item"><span class="info-label">PAN</span><span class="info-val">{{ profile.pan_number || '—' }}</span></div>
+            <div class="profile-info-item full"><span class="info-label">Permanent Address</span><span class="info-val">{{ getFullAddress(profile) || '—' }}</span></div>
+            <div class="profile-info-item"><span class="info-label">Landlord Code</span><span class="info-val code-chip">{{ profile.landlord_code || 'Not Linked' }}</span></div>
+          </div>
+          <div class="edit-form" *ngIf="editingProfile">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full Name</label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.full_name" [placeholder]="profile.full_name || 'Full name'"/></div>
+              </div>
+              <div class="form-group">
+                <label>Phone Number</label>
+                <div class="input-wrapper"><input type="tel" [(ngModel)]="updateForm.phone_number" maxlength="10" [placeholder]="profile.phone_number || 'Phone'"/></div>
+              </div>
+            </div>
+            <div class="form-row" *ngIf="isSensitiveEditable()">
+              <div class="form-group">
+                <label>Aadhaar Number <span class="field-badge">Sensitive</span></label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.aadhar_number" maxlength="12" placeholder="12-digit Aadhaar"/></div>
+              </div>
+              <div class="form-group">
+                <label>PAN Number <span class="field-badge">Sensitive</span></label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.pan_number" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F"/></div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group full-width">
+                <label>Permanent Address</label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.permanent_address" [placeholder]="profile.permanent_address || 'Address'"/></div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>City</label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.permanent_city" [placeholder]="profile.permanent_city || 'City'"/></div>
+              </div>
+              <div class="form-group">
+                <label>State</label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.permanent_state" [placeholder]="profile.permanent_state || 'State'"/></div>
+              </div>
+              <div class="form-group">
+                <label>Pincode</label>
+                <div class="input-wrapper"><input type="text" [(ngModel)]="updateForm.permanent_pincode" maxlength="6" [placeholder]="profile.permanent_pincode || 'Pincode'"/></div>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn-ghost" (click)="editingProfile = false">Cancel</button>
+              <button class="btn-primary" [disabled]="updatingProfile" (click)="submitUpdateProfile()">
+                <div class="btn-spinner" *ngIf="updatingProfile"></div>
+                {{ updatingProfile ? 'Saving...' : 'Save Changes' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-section-card">
+          <div class="section-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Update Email Address
+          </div>
+          <div class="email-update-flow">
+            <div class="current-email-row">
+              <span class="info-label">Current Email</span>
+              <span class="info-val">{{ profile.email }}</span>
+            </div>
+            <div class="form-row" *ngIf="!otpSent">
+              <div class="form-group">
+                <label>New Email Address</label>
+                <div class="input-wrapper">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <input type="email" [(ngModel)]="newEmail" placeholder="new@email.com"/>
+                </div>
+              </div>
+              <button class="btn-primary-sm align-bottom" [disabled]="!newEmail || sendingOtp" (click)="requestEmailUpdate()">
+                <div class="btn-spinner" *ngIf="sendingOtp"></div>
+                {{ sendingOtp ? 'Sending...' : 'Send OTP' }}
+              </button>
+            </div>
+            <div class="form-row" *ngIf="otpSent">
+              <div class="form-group">
+                <label>Enter OTP sent to {{ newEmail }}</label>
+                <div class="input-wrapper">
+                  <input type="text" [(ngModel)]="emailOtp" placeholder="6-digit OTP" maxlength="6"/>
+                </div>
+              </div>
+              <button class="btn-primary-sm align-bottom" [disabled]="!emailOtp || verifyingOtp" (click)="verifyEmailOtp()">
+                <div class="btn-spinner" *ngIf="verifyingOtp"></div>
+                {{ verifyingOtp ? 'Verifying...' : 'Verify OTP' }}
+              </button>
+              <button class="btn-ghost-sm align-bottom" (click)="otpSent = false; emailOtp = ''">Change Email</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ════════════ MODALS ════════════ -->
+
+<!-- ═══ Re-Apply Modal — COMPLETELY FIXED ═══ -->
+<div class="modal-overlay" *ngIf="showReApplyModal" (click)="closeReApplyModal()">
+  <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div class="modal-icon icon-amber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="modal-title">Re-apply with Corrections</h3>
+        <p class="modal-sub">Fill in ONLY the rejected fields highlighted below</p>
+      </div>
+      <button class="modal-close" (click)="closeReApplyModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+
+      <!-- Attempts warning -->
+      <div class="reapply-warning-card">
+  <div class="warning-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+  </div>
+
+  <div class="warning-content">
+    <div class="warning-title">
+      Attempts Remaining:
+      <span class="attempt-count">
+        {{ 3 - (trackData?.reapply_count || 0) }}
+      </span>
+    </div>
+
+    <div class="warning-sub">
+      Only rejected fields require correction. Accepted fields are locked.
+    </div>
+  </div>
+</div>
+
+      <!-- All fields: accepted shown as read-only, rejected shown with input -->
+      <!-- ✅ FIXED: isFieldRejected() now correctly reads rejectedFieldsArray from trackData -->
+      <div class="reapply-fields-list">
+
+        <!-- Full Name -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('full_name')"
+             [class.reapply-field-rejected]="isFieldRejected('full_name')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('full_name')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('full_name')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">Full Name</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('full_name')" [class.badge-err]="isFieldRejected('full_name')">
+              {{ isFieldRejected('full_name') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('full_name')">
+            <input type="text" [(ngModel)]="reApplyForm.full_name" placeholder="Enter corrected full name"/>
+          </div>
+        </div>
+
+        <!-- Phone Number -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('phone_number')"
+             [class.reapply-field-rejected]="isFieldRejected('phone_number')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('phone_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('phone_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">Phone Number</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('phone_number')" [class.badge-err]="isFieldRejected('phone_number')">
+              {{ isFieldRejected('phone_number') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('phone_number')">
+            <input type="tel" [(ngModel)]="reApplyForm.phone_number" placeholder="10-digit phone (start with 6-9)" maxlength="10"/>
+          </div>
+        </div>
+
+        <!-- Aadhaar Number -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('aadhar_number')"
+             [class.reapply-field-rejected]="isFieldRejected('aadhar_number')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('aadhar_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('aadhar_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">Aadhaar Number</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('aadhar_number')" [class.badge-err]="isFieldRejected('aadhar_number')">
+              {{ isFieldRejected('aadhar_number') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('aadhar_number')">
+            <input type="text" [(ngModel)]="reApplyForm.aadhar_number" placeholder="12-digit Aadhaar number" maxlength="12"/>
+          </div>
+        </div>
+
+        <!-- PAN Number -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('pan_number')"
+             [class.reapply-field-rejected]="isFieldRejected('pan_number')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('pan_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('pan_number')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">PAN Number</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('pan_number')" [class.badge-err]="isFieldRejected('pan_number')">
+              {{ isFieldRejected('pan_number') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('pan_number')">
+            <input type="text" [(ngModel)]="reApplyForm.pan_number" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase"/>
+          </div>
+        </div>
+
+        <!-- Permanent Address -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('permanent_address')"
+             [class.reapply-field-rejected]="isFieldRejected('permanent_address')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('permanent_address')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('permanent_address')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">Permanent Address</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('permanent_address')" [class.badge-err]="isFieldRejected('permanent_address')">
+              {{ isFieldRejected('permanent_address') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('permanent_address')">
+            <input type="text" [(ngModel)]="reApplyForm.permanent_address" placeholder="House/Flat No, Street, Area"/>
+          </div>
+        </div>
+
+        <!-- City -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('permanent_city')"
+             [class.reapply-field-rejected]="isFieldRejected('permanent_city')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('permanent_city')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('permanent_city')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">City</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('permanent_city')" [class.badge-err]="isFieldRejected('permanent_city')">
+              {{ isFieldRejected('permanent_city') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('permanent_city')">
+            <input type="text" [(ngModel)]="reApplyForm.permanent_city" placeholder="City"/>
+          </div>
+        </div>
+
+        <!-- State -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('permanent_state')"
+             [class.reapply-field-rejected]="isFieldRejected('permanent_state')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('permanent_state')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('permanent_state')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">State</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('permanent_state')" [class.badge-err]="isFieldRejected('permanent_state')">
+              {{ isFieldRejected('permanent_state') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('permanent_state')">
+            <input type="text" [(ngModel)]="reApplyForm.permanent_state" placeholder="State"/>
+          </div>
+        </div>
+
+        <!-- Pincode -->
+        <div class="reapply-field-row"
+             [class.reapply-field-accepted]="!isFieldRejected('permanent_pincode')"
+             [class.reapply-field-rejected]="isFieldRejected('permanent_pincode')">
+          <div class="reapply-field-meta">
+            <div class="reapply-field-icon">
+              <svg *ngIf="!isFieldRejected('permanent_pincode')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg *ngIf="isFieldRejected('permanent_pincode')" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <span class="reapply-field-name">Pincode</span>
+            <span class="reapply-field-badge" [class.badge-ok]="!isFieldRejected('permanent_pincode')" [class.badge-err]="isFieldRejected('permanent_pincode')">
+              {{ isFieldRejected('permanent_pincode') ? 'Rejected' : 'Accepted' }}
+            </span>
+          </div>
+          <div class="input-wrapper" *ngIf="isFieldRejected('permanent_pincode')">
+            <input type="text" [(ngModel)]="reApplyForm.permanent_pincode" placeholder="6-digit pincode" maxlength="6"/>
+          </div>
+        </div>
+
+      </div><!-- end reapply-fields-list -->
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeReApplyModal()">Cancel</button>
+      <button class="btn-primary" [disabled]="reApplying" (click)="submitReApply()">
+        <div class="btn-spinner" *ngIf="reApplying"></div>
+        {{ reApplying ? 'Submitting...' : 'Submit Corrections' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Pay Bill Modal -->
+<div class="modal-overlay" *ngIf="showPayModal" (click)="closePayModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+      <div><h3 class="modal-title">Pay Bill</h3><p class="modal-sub">{{ selectedBill?.month }} — ₹{{ selectedBill?.totalAmount | number:'1.2-2' }}</p></div>
+      <button class="modal-close" (click)="closePayModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Payment Method <span class="req">*</span></label>
+        <div class="method-options">
+          <button class="method-btn" [class.selected]="payForm.paymentMethod === 'UPI'" (click)="payForm.paymentMethod = 'UPI'">UPI</button>
+          <button class="method-btn" [class.selected]="payForm.paymentMethod === 'BANK_TRANSFER'" (click)="payForm.paymentMethod = 'BANK_TRANSFER'">Bank Transfer</button>
+          <button class="method-btn" [class.selected]="payForm.paymentMethod === 'CASH'" (click)="payForm.paymentMethod = 'CASH'">Cash</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Reference / Transaction ID</label><div class="input-wrapper"><input type="text" [(ngModel)]="payForm.reference" placeholder="Optional transaction reference"/></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closePayModal()">Cancel</button>
+      <button class="btn-primary" [disabled]="!payForm.paymentMethod || paying" (click)="confirmPayBill()">
+        <div class="btn-spinner" *ngIf="paying"></div>
+        {{ paying ? 'Processing...' : 'Confirm Payment' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Bill Detail Modal -->
+<div class="modal-overlay" *ngIf="showBillDetailModal" (click)="showBillDetailModal = false">
+  <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+      <div><h3 class="modal-title">Bill Details</h3><p class="modal-sub">{{ billDetail?.month }}</p></div>
+      <button class="modal-close" (click)="showBillDetailModal = false">✕</button>
+    </div>
+    <div class="modal-body" *ngIf="billDetail">
+      <div class="bill-detail-summary">
+        <div><span class="info-label">Bill ID</span><span class="info-val">#{{ billDetail.billId }}</span></div>
+        <div><span class="info-label">Status</span><span class="status-chip" [ngClass]="getBillStatusClass(billDetail.status)">{{ billDetail.status }}</span></div>
+        <div><span class="info-label">Total</span><span class="amount-large">₹{{ billDetail.totalAmount | number:'1.2-2' }}</span></div>
+        <div><span class="info-label">Due Date</span><span class="info-val">{{ formatDate(billDetail.dueDate) }}</span></div>
+      </div>
+      <div class="bill-items-table">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Description</th><th>Qty / Units</th><th>Unit Price</th><th>Amount</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let item of billDetail.items">
+              <td><span class="item-type-badge">{{ item.type }}</span></td>
+              <td>{{ item.description }}</td>
+              <td>{{ item.unitsConsumed || item.quantity }}</td>
+              <td>₹{{ item.unitPrice | number:'1.2-2' }}</td>
+              <td class="amount-cell">₹{{ item.amount | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+          <tfoot><tr><td colspan="4" class="total-label">Total</td><td class="amount-cell total-val">₹{{ billDetail.totalAmount | number:'1.2-2' }}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showBillDetailModal = false">Close</button>
+      <button class="btn-primary" *ngIf="billDetail?.status !== 'PAID'" (click)="showBillDetailModal = false; openPayBillModal(selectedBill)">Pay Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vacate Request Modal -->
+<div class="modal-overlay" *ngIf="showVacateModal" (click)="closeVacateModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+      <div><h3 class="modal-title">Raise Vacate Request</h3><p class="modal-sub">This will notify your landlord immediately</p></div>
+      <button class="modal-close" (click)="closeVacateModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Are you sure you want to raise a <strong>vacate request</strong>? Your landlord will be notified. You can withdraw this request within 5 days before escalating to admin.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeVacateModal()">Cancel</button>
+      <button class="btn-danger" [disabled]="vacating" (click)="confirmVacateRequest()">
+        <div class="btn-spinner" *ngIf="vacating"></div>
+        {{ vacating ? 'Raising...' : 'Yes, Raise Vacate Request' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw Application Modal -->
+<div class="modal-overlay" *ngIf="showWithdrawModal" (click)="closeWithdrawModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></div>
+      <div><h3 class="modal-title">Withdraw Application</h3><p class="modal-sub">This action cannot be undone easily</p></div>
+      <button class="modal-close" (click)="closeWithdrawModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Are you sure you want to <strong>withdraw your application</strong>? Your personal data will remain intact and you'll be free to apply to another landlord.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="closeWithdrawModal()">Cancel</button>
+      <button class="btn-danger" [disabled]="withdrawing" (click)="confirmWithdraw()">
+        <div class="btn-spinner" *ngIf="withdrawing"></div>
+        {{ withdrawing ? 'Withdrawing...' : 'Yes, Withdraw' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Escalate to Admin Modal -->
+<div class="modal-overlay" *ngIf="showEscalateModal" (click)="showEscalateModal = false">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon icon-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+      <div><h3 class="modal-title">Escalate to Admin</h3><p class="modal-sub">Available 5 days after vacate request</p></div>
+      <button class="modal-close" (click)="showEscalateModal = false">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Reason for Escalation <span class="req">*</span></label>
+        <div class="input-wrapper">
+          <textarea [(ngModel)]="escalationReason" placeholder="Explain why you're escalating this..." rows="4" style="resize:vertical;min-height:100px;padding:0.75rem 1rem;width:100%;background:var(--surface-2);border:none;color:var(--t1);font-family:inherit;font-size:0.875rem;outline:none;"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" (click)="showEscalateModal = false">Cancel</button>
+      <button class="btn-primary" [disabled]="!escalationReason || escalating" (click)="submitEscalation()">
+        <div class="btn-spinner" *ngIf="escalating"></div>
+        {{ escalating ? 'Escalating...' : 'Submit Escalation' }}
+      </button>
+    </div>
+  </div>
+</div>

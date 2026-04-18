@@ -1,0 +1,5 @@
+package com.example.new_tenant_management_system.Dto;
+
+public class proposal_item_dto {
+
+}

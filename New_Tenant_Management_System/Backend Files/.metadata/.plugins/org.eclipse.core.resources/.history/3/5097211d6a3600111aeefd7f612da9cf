@@ -1,0 +1,43 @@
+package com.example.new_tenant_management_system.Entity;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import com.example.new_tenant_management_system.Entity.tenant_entity;
+import com.example.new_tenant_management_system.Enums.BillStatus;
+
+import jakarta.persistence.*;
+import lombok.Data;
+
+@Data
+@Entity
+@Table(name = "bill")
+public class bill_entity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "tenant_id", nullable = false)
+    private tenant_entity tenant;
+
+    @Column(name = "billing_month")
+    private String billingMonth;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status")
+    private BillStatus status;
+
+    @Column(name = "total_amount")
+    private Double total_amount;
+
+    @Column(name = "due_date")
+    private LocalDateTime due_date;
+
+    @Column(name = "generated_at")
+    private LocalDateTime generated_at;
+
+    @OneToMany(mappedBy = "bill", cascade = CascadeType.ALL)
+    private List<bill_item_entity> items;
+}
